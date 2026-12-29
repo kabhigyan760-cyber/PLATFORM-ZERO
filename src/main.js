@@ -60,7 +60,7 @@ function applyGraphics() {
     for(const material of materials){
       for(const key of ["map","emissiveMap","roughnessMap","metalnessMap","normalMap","aoMap"]){
         const texture=material[key];
-        if(texture){texture.anisotropy=profile.anisotropy;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=settings.quality!=="low";texture.needsUpdate=true;}
+        if(texture){texture.anisotropy=profile.anisotropy;texture.minFilter=settings.quality==="low"?THREE.LinearFilter:THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=settings.quality!=="low";texture.needsUpdate=true;}
       }
     }
   });
