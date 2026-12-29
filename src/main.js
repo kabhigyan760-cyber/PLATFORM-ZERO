@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { buildStation } from "./world.js";
 import { UI } from "./ui.js";
-import { loadSave, writeSave } from "./save.js";\nimport { AudioDirector } from "./audio.js";
+import { loadSave, writeSave } from "./save.js";
+import { AudioDirector } from "./audio.js";
 import "./style.css";
 
-const ui = new UI();\nconst audio = new AudioDirector();
+const ui = new UI();
+const audio = new AudioDirector();
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 90);
 camera.position.set(0, 1.7, 5);
@@ -84,7 +86,7 @@ function interact() {
   } else if (type === "logbook") {
     if (!state.unlocked) ui.toast("The office is locked.");
     else if (!state.chapterComplete) {
-      state.chapterComplete = true;
+      state.chapterComplete = true; audio.announcement();
       state.items.push("Station duty log — final entry");
       state.notebook.push("Duty log, 12 July: If the announcement says your name, do not answer. There is no Platform 0.");
       updateObjective();
