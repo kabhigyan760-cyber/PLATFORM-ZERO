@@ -394,7 +394,15 @@ function animate(now) {
     if(state.escapeSequence){
       const train=scene.getObjectByName("final escape train");
       state.escapeElapsed=(state.escapeElapsed||0)+dt;
-      if(train){train.visible=true;train.position.z=Math.min(-170,train.position.z+dt*(settings.mode==="hard"?5.2:4.2));camera.position.set(train.position.x,3.85,train.position.z+1.2);yaw=0;pitch=0;camera.rotation.set(0,0,0);}
+      if(train){
+        train.visible=true;
+        const speed=settings.mode==="hard"?5.2:settings.mode==="medium"?4.7:4.2;
+        train.position.z=Math.min(-170,train.position.z+dt*speed);
+        train.rotation.z=Math.sin(state.escapeElapsed*5.4)*.012;
+        train.rotation.x=Math.sin(state.escapeElapsed*3.1)*.008;
+        camera.position.set(train.position.x,3.85+Math.sin(state.escapeElapsed*5.4)*.045,train.position.z+1.2);
+        yaw=Math.sin(state.escapeElapsed*2.2)*.012;pitch=0;camera.rotation.set(0,yaw,0);
+      }
       if(state.escapeElapsed>9.5){state.escapeSequence=false;state.completed=true;state.started=false;save();ui.openPanel("Beyond Platform Zero","ESCAPE COMPLETE","<p>The train clears the last signal. Motihari Junction fades into the night, and the frozen clock finally moves beyond 12:07.</p><p class='feedback'>YOU ESCAPED PLATFORM ZERO</p>");updateObjective();}
     } else move(dt);
     flashlight.position.copy(camera.position);
@@ -431,6 +439,14 @@ function animate(now) {
       for(const event of encounters){
         if(!event.dangerUntil)continue;
         if(now>=event.dangerUntil){event.actor.visible=false;event.dangerUntil=0;continue;}
+        // Lightweight procedural apparition motion: each silhouette has its own
+        // sway and pulse while active, without expensive skeletal animation.
+        const phase=now*.004+(event.id.length*.73);
+        if(event.actor.userData.baseY===undefined)event.actor.userData.baseY=event.actor.position.y;
+        event.actor.position.y=event.actor.userData.baseY+Math.sin(phase*1.7)*.075;
+        event.actor.rotation.y+=Math.sin(phase)*dt*(event.behavior==="rush"?1.8:.9);
+        const pulse=1+Math.sin(phase*2.1)*.025;
+        event.actor.scale.set(pulse,1/pulse,pulse);
         const dx=camera.position.x-event.actor.position.x,dz=camera.position.z-event.actor.position.z;
         const distance=Math.hypot(dx,dz);
         // Aimed flashlight briefly drives an apparition back, at a battery cost.
