@@ -23,7 +23,7 @@ const { door, silhouette, platformLamps, encounters } = buildStation(scene);
 silhouette.visible = false;
 encounters.forEach(item => { item.actor.visible = false; });
 
-const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
+const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 const saved = loadSave();
 if (saved) Object.assign(state, saved);
 for (const id of state.fuses) { const fuse = scene.getObjectByName("fuse-"+id); if (fuse) fuse.visible=false; }
@@ -31,6 +31,7 @@ if (state.unlocked) door.visible=false;
 if (state.seenFigure) silhouette.visible=true;
 if (Array.isArray(state.encounters)) state.encounters.forEach(id => { const item=encounters.find(entry=>entry.id===id); if(item) item.actor.visible=false; });
 if (state.power) platformLamps.forEach(lamp => { lamp.intensity=34; lamp.distance=13; });
+scene.traverse(o => { if (o.name.startsWith("chapter2-") || o.name==="passenger-board-header") o.visible = state.chapter >= 2; if (o.userData.interact==="clue2-item" && state.chapter2Clues.includes(o.userData.clueId)) o.visible=false; });
 let yaw = 0, pitch = 0, velocity = new THREE.Vector3(), keys = {}, locked = false, last = performance.now(), toastCooldown = 0;
 const raycaster = new THREE.Raycaster();
 const blockers = [];
@@ -38,11 +39,12 @@ scene.traverse(o => { if (o.isMesh && !o.userData.interact && !["railway calenda
 const clock = new THREE.Clock();
 function save() { writeSave({ ...state, notebook:state.notebook, items:state.items }); ui.toast("Checkpoint saved."); }
 function updateObjective() {
-  const text = state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
+  document.querySelector("#chapter-label").textContent = state.chapter >= 2 ? "CLUE 2 / 8 — THE SILENT WAITING ROOM" : "CLUE 1 / 8 — THE LAST TRAIN";
+  const text = state.chapter >= 2 ? (state.chapter2Clues.length < 3 ? "Search the waiting room for three passenger traces ("+state.chapter2Clues.length+"/3)." : "Inspect the unclaimed-property board and identify the missing passenger.") : state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
   ui.objective(text);
 }
 function start() { state.started = true; audio.start(); ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); if (!state.introSeen) { state.introSeen=true; ui.openPanel("The Last Train","CHAPTER 1 — PROLOGUE","<p>12:07 AM. The last train was supposed to pass through Motihari Junction.</p><p>You woke on a cold platform with no memory of arriving. The station clock is frozen. The ticket windows are shut. Somewhere beyond the tracks, a public-address speaker clicks on.</p><blockquote>“Attention, passengers. The last service is delayed. Please remain on the platform.”</blockquote><p>Find the first clue hidden in the station. Motihari Junction is familiar, but tonight its platforms do not obey the rules you know. Do not follow any voice that calls you by name.</p>"); } save(); }
-document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],introSeen:false,notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); start(); };
+document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],introSeen:false,notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); start(); };
 document.querySelector("#continue-game").onclick = () => { if (saved) start(); else ui.toast("No checkpoint found. Choose New Game."); };
 document.querySelector("#resume").onclick = () => { ui.pause.classList.add("hidden"); renderer.domElement.requestPointerLock?.(); };
 document.querySelector("#save").onclick = save;
@@ -92,10 +94,28 @@ function interact() {
   } else if (type === "office-door") {
     if (!state.key) ui.toast("Locked. Find the rusty key in the station locker.");
     else { door.visible = false; ui.toast("The station office door swings inward."); state.unlocked=true; state.notebook.push("The station-master office is open. A duty log lies on the desk."); updateObjective(); save(); }
+  } else if (type === "clue2-item") {
+    if (state.chapter < 2) { ui.toast("This clue is not part of the current investigation."); return; }
+    const id=obj.userData.clueId;
+    if (!state.chapter2Clues.includes(id)) {
+      state.chapter2Clues.push(id); obj.visible=false; audio.pickup();
+      const clueText={ticket:"A torn ticket: MOTIHARI → UNKNOWN, passenger initials K.R.",tag:"A luggage tag stamped COACH S-0 and seat 07.",photo:"A faded family photograph. One passenger's face has been scratched out."}[id];
+      state.notebook.push(clueText); state.items.push(({ticket:"Torn passenger ticket",tag:"Unclaimed luggage tag",photo:"Faded passenger photograph"})[id]);
+      ui.toast("Passenger trace found ("+state.chapter2Clues.length+"/3)."); updateObjective(); save();
+    }
+  } else if (type === "clue2-board") {
+    if (state.chapter < 2) { ui.toast("The board is covered in dust."); return; }
+    if (state.chapter2Clues.length < 3) ui.toast("Three passenger traces are needed. Keep searching.");
+    else {
+      state.chapter=3; state.notebook.push("Waiting-room clue solved: the missing passenger was listed for Coach S-0, seat 07. The initials K.R. match the photograph.");
+      audio.announcement(); updateObjective(); save();
+      ui.openPanel("The Silent Waiting Room","CLUE 2 — COMPLETE","<p>The three traces fit together: a torn ticket, an unclaimed luggage tag and a damaged photograph.</p><blockquote>COACH S-0 • SEAT 07 • K.R.</blockquote><p>The board clicks by itself. A new destination appears beneath the old timetable: SIGNAL ROOM.</p><p class='feedback'>CLUE 2 COMPLETE</p><p class='muted'>The next clue is now active.</p>");
+    }
   } else if (type === "logbook") {
     if (!state.unlocked) ui.toast("The office is locked.");
     else if (!state.chapterComplete) {
-      state.chapterComplete = true; audio.announcement();
+      state.chapterComplete = true; state.chapter=2; audio.announcement();
+      scene.traverse(o => { if (o.name.startsWith("chapter2-") || o.name==="passenger-board-header") o.visible=true; });
       state.items.push("Station duty log — final entry");
       state.notebook.push("Duty log, 12 July: If the announcement says your name, do not answer. There is no Platform 0.");
       updateObjective();
@@ -107,7 +127,7 @@ function interact() {
 function nearestPrompt() {
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
   const hits=raycaster.intersectObjects(scene.children,true).filter(h=>h.object.userData.interact && h.distance<3.2);
-  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",calendar:"Inspect wall calendar",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log"}[hits[0].object.userData.interact]) : "");
+  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",calendar:"Inspect wall calendar",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log","clue2-item":"Inspect passenger trace","clue2-board":"Inspect unclaimed-property board"}[hits[0].object.userData.interact]) : "");
 }
 function move(dt) {
   if (!state.started || ui.isOverlayOpen()) return;
