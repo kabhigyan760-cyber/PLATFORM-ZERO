@@ -19,7 +19,7 @@ document.querySelector("#app").prepend(renderer.domElement);
 const hemi = new THREE.HemisphereLight("#78818b", "#111316", 1.2); scene.add(hemi);
 const flashlight = new THREE.SpotLight("#e5e8d5", 55, 24, Math.PI/8, 0.45, 1.2);
 flashlight.position.set(0, 1.6, 0); flashlight.target.position.set(0,1.4,-4); camera.add(flashlight, flashlight.target); scene.add(camera);
-const { door, silhouette, platformLamps, encounters, bedSpawnPoints } = buildStation(scene);
+const { door, silhouette, platformLamps, encounters, bedSpawnPoints, finalTrain } = buildStation(scene);
 silhouette.visible = false;
 encounters.forEach(item => { item.actor.visible = false; });
 
@@ -27,8 +27,8 @@ const settings = { mode:localStorage.getItem("platform-zero-mode")||"normal", qu
 const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], chapter2Complete:false, tvClueHeard:false, signalMapRead:false, trainPlateRead:false, chapter3Complete:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 let saved = loadSave();
 if (saved) Object.assign(state, saved);
-if(!Array.isArray(state.storyClues))state.storyClues=[];if(!state.day)state.day=1;if(!Number.isFinite(state.deaths))state.deaths=0;
-if(!Array.isArray(state.storyClues))state.storyClues=[];if(!state.day)state.day=1;if(!Number.isFinite(state.deaths))state.deaths=0;
+if(!Array.isArray(state.storyClues))state.storyClues=[];if(!Array.isArray(state.puzzleSteps))state.puzzleSteps=[];if(!state.day)state.day=1;if(!Number.isFinite(state.deaths))state.deaths=0;
+if(!Array.isArray(state.storyClues))state.storyClues=[];if(!Array.isArray(state.puzzleSteps))state.puzzleSteps=[];if(!state.day)state.day=1;if(!Number.isFinite(state.deaths))state.deaths=0;
 
 // Each fresh investigation gets a different clue layout. The layout is saved
 // with the checkpoint, so Continue restores the exact same clue positions.
@@ -60,7 +60,8 @@ if (state.unlocked) door.visible=false;
 if (state.seenFigure) silhouette.visible=true;
 if (Array.isArray(state.encounters)) state.encounters.forEach(id => { const item=encounters.find(entry=>entry.id===id); if(item) item.actor.visible=false; });
 if (state.power) platformLamps.forEach(lamp => { lamp.intensity=34; lamp.distance=13; });
-scene.traverse(o=>{if(o.userData.interact==="story-clue")o.visible=state.chapter>=o.userData.storyChapter&&!state.storyClues.includes(o.userData.storyId);if(o.userData.interact==="final-escape")o.visible=state.chapter>=8&&!state.completed;});
+scene.traverse(o=>{if(o.userData.interact==="story-clue")o.visible=state.chapter>=o.userData.storyChapter&&!state.storyClues.includes(o.userData.storyId);if(o.userData.interact==="final-escape")o.visible=state.chapter>=8&&!state.completed;
+    if(o.userData.interact==="story-step")o.visible=o.userData.storyChapter===state.chapter&&!state.puzzleSteps.includes(o.userData.stepId);});
 scene.traverse(o => { if (o.name.startsWith("chapter2-") || o.name==="passenger-board-header") o.visible = state.chapter >= 2; if (o.userData.interact==="clue2-item" && state.chapter2Clues.includes(o.userData.clueId)) o.visible=false; });
 let yaw = 0, pitch = 0, velocity = new THREE.Vector3(), keys = {}, locked = false, last = performance.now(), toastCooldown = 0, fearUntil=0, fearPower=0;
 const raycaster = new THREE.Raycaster();
@@ -84,13 +85,14 @@ function syncProgressVisibility(){
   });
   if(state.unlocked)door.visible=false;
   if(state.seenFigure)silhouette.visible=true;
+  if(finalTrain)finalTrain.visible=!!state.escapeSequence;
   encounters.forEach(e=>{e.actor.visible=false;e.dangerUntil=0;e.hideAt=0;});
 }
 function updateObjective() {
   const names=["","THE LAST TRAIN","THE SILENT WAITING ROOM","THE SIGNAL ROOM","THE COACH WITHOUT A NUMBER","BENEATH THE FOOTBRIDGE","THE 12:07 LOOP","THE PLATFORM ZERO MANIFEST","THE LAST ANNOUNCEMENT"];
   document.querySelector("#chapter-label").textContent=state.completed?"ESCAPED — PLATFORM ZERO":`DAY ${state.day||1}/5 • CLUE ${Math.min(state.chapter,8)}/8 — ${names[Math.min(state.chapter,8)]}`;const life=document.querySelector("#day-counter");if(life)life.textContent=`DAY ${state.day||1} / 5 • BED ${state.day||1} / 5`;
   const text = state.chapter >= 3 ? (state.chapter3Complete ? "Clue 3 complete — the S-0 carriage is connected to the blocked Line 0. Search for the next record." : state.tvClueHeard ? (state.signalMapRead ? "Signal grid points to the abandoned S-0 carriage. Inspect its number plate." : "Inspect the signal grid map in the control room.") : "Play the CRT television in the signal control room to reveal the third clue.") : state.chapter >= 2 ? (state.chapter2Complete ? "Chapter 2 complete — proceed to the signal control room." : state.chapter2Clues.length < 3 ? "Search the waiting room for three passenger traces ("+state.chapter2Clues.length+"/3)." : "Inspect the unclaimed-property board and identify the missing passenger.") : state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
-  if(state.chapter>=4&&state.chapter<=8)ui.objective("Search the "+names[state.chapter]+" area and inspect its unique record.");else if(state.completed)ui.objective("You escaped Platform Zero. The last announcement has ended.");else ui.objective(text);
+  if(state.chapter>=4&&state.chapter<=8){const required={4:["coach-seal","coach-register"],5:["bridge-hatch","bridge-wheel"],6:["clock-relay","timetable-board"],7:["manifest-stamp","platform-speaker"],8:["reel-switch","reel-tuner"]}[state.chapter];const count=required.filter(id=>state.puzzleSteps.includes(id)).length;ui.objective("Investigate "+names[state.chapter]+": complete both checks ("+count+"/2), then inspect the record.");}else if(state.completed)ui.objective("You escaped Platform Zero. The last announcement has ended.");else ui.objective(text);
 }
 function applyGraphics() {
   const profile={
@@ -127,7 +129,7 @@ function say(line, duration=4200) {
   box._timer=setTimeout(()=>box.classList.add("hidden"),duration);
 }
 function start() { state.started = true; if(!state.day)state.day=1; applyGraphics(); enterLandscape(); audio.start(); ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); if (!state.introSeen) { state.introSeen=true; say("Abhi: Yeh Motihari Junction hi hai… lekin itni raat ko yahan koi kaise ho sakta hai?",6500); ui.openPanel("The Last Train","CHAPTER 1 — PROLOGUE","<p>12:07 AM. The last train was supposed to pass through Motihari Junction.</p><p>You woke on a cold platform with no memory of arriving. The station clock is frozen. The ticket windows are shut. Somewhere beyond the tracks, a public-address speaker clicks on.</p><blockquote>“Attention, passengers. The last service is delayed. Please remain on the platform.”</blockquote><p>Find the first clue hidden in the station. Motihari Junction is familiar, but tonight its platforms do not obey the rules you know. Do not follow any voice that calls you by name.</p>"); } save(); }
-document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,signalMapRead:false,trainPlateRead:false,chapter3Complete:false,day:1,deaths:0,completed:false,storyClues:[],introSeen:false,clueLayout:makeClueLayout(),notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); applyClueLayout();syncProgressVisibility(); camera.position.set(...bedSpawnPoints[0]); start(); };
+document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,signalMapRead:false,trainPlateRead:false,chapter3Complete:false,day:1,deaths:0,completed:false,storyClues:[],puzzleSteps:[],escapeSequence:false,introSeen:false,clueLayout:makeClueLayout(),notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); applyClueLayout();syncProgressVisibility(); camera.position.set(...bedSpawnPoints[0]); start(); };
 document.querySelector("#continue-game").onclick = () => {
   const checkpoint=loadSave();
   if(!checkpoint){ui.toast("No checkpoint found. Choose New Game.");return;}
@@ -240,18 +242,47 @@ function interact() {
       updateObjective(); save();
     } else ui.toast("The S-0 carriage record is already solved.");
 
+  } else if(type==="story-step"){
+    const ch=obj.userData.storyChapter,id=obj.userData.stepId;
+    if(ch!==state.chapter){ui.toast("This investigation is not active yet.");return;}
+    if(!state.puzzleSteps.includes(id)){
+      state.puzzleSteps.push(id);obj.visible=false;audio.pickup();
+      state.notebook.push(obj.userData.stepDescription);
+      say("Abhi: "+obj.userData.stepDescription,4800);
+      const required={4:["coach-seal","coach-register"],5:["bridge-hatch","bridge-wheel"],6:["clock-relay","timetable-board"],7:["manifest-stamp","platform-speaker"],8:["reel-switch","reel-tuner"]}[ch];
+      const done=required.filter(step=>state.puzzleSteps.includes(step)).length;
+      ui.toast("Investigation checks completed ("+done+"/2).");
+      if(done===2){
+        const clue=scene.getObjectByName("story clue "+ch);
+        if(clue)clue.visible=true;
+        ui.openPanel("Investigation updated","TWO CHECKS COMPLETE","<p>"+obj.userData.stepDescription+"</p><p>The evidence now points to the main record. Return to it and inspect the clue.</p>");
+      }
+      updateObjective();save();
+    }
   } else if(type==="story-clue"){
     const ch=obj.userData.storyChapter,id=obj.userData.storyId;
     if(ch!==state.chapter){ui.toast("This record is not active yet.");return;}
+    const required={4:["coach-seal","coach-register"],5:["bridge-hatch","bridge-wheel"],6:["clock-relay","timetable-board"],7:["manifest-stamp","platform-speaker"],8:["reel-switch","reel-tuner"]}[ch];
+    if(required&&!required.every(step=>state.puzzleSteps.includes(step))){ui.toast("Complete both investigation checks before reading this record.");return;}
     if(!state.storyClues.includes(id)){
       state.storyClues.push(id);obj.visible=false;state.notebook.push(obj.userData.storyDescription);state.items.push(obj.userData.storyTitle);audio.announcement();say("Abhi: "+obj.userData.storyDescription,6000);
-      if(ch===8){ui.openPanel("The Last Announcement","CLUE 8 — COMPLETE","<p>The reel contains Abhi's voice. The final train is moving at the far end of the yard.</p><p class='feedback'>FINAL ESCAPE UNLOCKED</p>");}
-      else{state.chapter=ch+1;scene.traverse(o=>{if(o.userData.interact==="story-clue"&&o.userData.storyChapter<=state.chapter&&!state.storyClues.includes(o.userData.storyId))o.visible=true;if(o.userData.interact==="final-escape"&&state.chapter>=8)o.visible=true;});ui.openPanel(obj.userData.storyTitle,"CLUE "+ch+" — COMPLETE","<p>"+obj.userData.storyDescription+"</p><p class='feedback'>NEXT CLUE ACTIVE</p>");}
+      if(ch===8){
+        ui.openPanel("The Last Announcement","CLUE 8 — COMPLETE","<p>The reel contains Abhi's voice. A train engine starts in the far yard. The departure lever is now active.</p><p class='feedback'>FINAL ESCAPE UNLOCKED</p>");
+        const train=scene.getObjectByName("final escape train");if(train)train.visible=true;
+      } else {
+        state.chapter=ch+1;
+        scene.traverse(o=>{if(o.userData.interact==="story-step")o.visible=o.userData.storyChapter===state.chapter&&!state.puzzleSteps.includes(o.userData.stepId);if(o.userData.interact==="story-clue"&&o.userData.storyChapter===state.chapter&&!state.storyClues.includes(o.userData.storyId))o.visible=false;if(o.userData.interact==="final-escape"&&state.chapter>=8)o.visible=true;});
+        ui.openPanel(obj.userData.storyTitle,"CLUE "+ch+" — COMPLETE","<p>"+obj.userData.storyDescription+"</p><p class='feedback'>NEXT INVESTIGATION ACTIVE</p>");
+      }
       updateObjective();save();
     }
   } else if(type==="final-escape"){
     if(state.chapter<8||!state.storyClues.includes("announcement-reel")){ui.toast("Recover the final announcement reel first.");return;}
-    state.completed=true;state.started=false;save();ui.openPanel("Beyond Platform Zero","ESCAPE COMPLETE","<p>The train gathers speed. The station lights disappear behind you. For the first time, the clock moves past 12:07.</p><p class='feedback'>YOU ESCAPED PLATFORM ZERO</p>");updateObjective();
+    state.escapeSequence=true;state.started=true;state.escapeElapsed=0;
+    const train=scene.getObjectByName("final escape train");if(train)train.visible=true;
+    ui.closePanel();ui.toast("Abhi climbs onto the moving train roof. Hold on!");
+    say("Abhi: Train chal padi! Mujhe upar chadhna hoga… ab peeche nahi dekhna!",5000);
+    save();
   } else if (type === "clue2-item") {
     if (state.chapter < 2) { ui.toast("This clue is not part of the current investigation."); return; }
     const id=obj.userData.clueId;
@@ -306,7 +337,7 @@ function nearestPrompt() {
   ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",calendar:"Inspect wall calendar",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log","clue2-item":"Inspect passenger trace","clue2-board":"Inspect unclaimed-property board","signal-tv":"Play signal-room television","signal-map":"Inspect signal grid map","train-plate":"Inspect S-0 carriage plate","story-clue":"Inspect investigation record","final-escape":"Board the moving train"}[hits[0].object.userData.interact]) : "");
 }
 function move(dt) {
-  if (!state.started || ui.isOverlayOpen()) return;
+  if (!state.started || state.escapeSequence || ui.isOverlayOpen()) return;
   const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
   const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const dir = new THREE.Vector3();
@@ -335,7 +366,12 @@ function animate(now) {
   requestAnimationFrame(animate);
   const dt=Math.min((now-last)/1000,0.05); last=now;
   if(state.started) {
-    move(dt);
+    if(state.escapeSequence){
+      const train=scene.getObjectByName("final escape train");
+      state.escapeElapsed=(state.escapeElapsed||0)+dt;
+      if(train){train.visible=true;train.position.z=Math.min(-170,train.position.z+dt*(settings.mode==="hard"?5.2:4.2));camera.position.set(train.position.x,3.85,train.position.z+1.2);yaw=0;pitch=0;camera.rotation.set(0,0,0);}
+      if(state.escapeElapsed>9.5){state.escapeSequence=false;state.completed=true;state.started=false;save();ui.openPanel("Beyond Platform Zero","ESCAPE COMPLETE","<p>The train clears the last signal. Motihari Junction fades into the night, and the frozen clock finally moves beyond 12:07.</p><p class='feedback'>YOU ESCAPED PLATFORM ZERO</p>");updateObjective();}
+    } else move(dt);
     flashlight.position.copy(camera.position);
     flashlight.target.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw)*5,Math.sin(pitch)*5,-Math.cos(yaw)*5));
     if(state.light && state.battery>0) { state.battery=Math.max(0,state.battery-dt*(settings.mode==="hard"?.38:settings.mode==="medium"?.29:.22)); flashlight.visible=true; } else flashlight.visible=false;
