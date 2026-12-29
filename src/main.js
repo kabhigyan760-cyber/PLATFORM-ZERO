@@ -410,6 +410,19 @@ function animate(now) {
         if(now>=event.dangerUntil){event.actor.visible=false;event.dangerUntil=0;continue;}
         const dx=camera.position.x-event.actor.position.x,dz=camera.position.z-event.actor.position.z;
         const distance=Math.hypot(dx,dz);
+        // Aimed flashlight briefly drives an apparition back, at a battery cost.
+        const toGhostX=event.actor.position.x-camera.position.x,toGhostZ=event.actor.position.z-camera.position.z;
+        const facingX=-Math.sin(yaw),facingZ=-Math.cos(yaw);
+        const facingDot=distance>0.001?(facingX*toGhostX+facingZ*toGhostZ)/distance:0;
+        if(state.light&&state.battery>4&&distance<7.5&&facingDot>.62&&now>=(event.nextFlinchAt||0)){
+          event.stunnedUntil=now+1250;event.nextFlinchAt=now+2900;
+          state.battery=Math.max(0,state.battery-7.5);
+          event.actor.position.x+=toGhostX/distance*1.8;
+          event.actor.position.z+=toGhostZ/distance*1.8;
+          audio.error();ui.toast("The flashlight forces it back — battery draining.");
+          continue;
+        }
+        if(now<(event.stunnedUntil||0))continue;
         if(distance<1.65){event.actor.visible=false;event.dangerUntil=0;playerDeath();break;}
         if(distance>0.001){
           const step=Math.min(distance,event.chaseSpeed*dt);
