@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { buildStation } from "./world.js";
 import { UI } from "./ui.js";
-import { loadSave, writeSave } from "./save.js";
+import { loadSave, writeSave } from "./save.js";\nimport { AudioDirector } from "./audio.js";
 import "./style.css";
 
-const ui = new UI();
+const ui = new UI();\nconst audio = new AudioDirector();
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 90);
 camera.position.set(0, 1.7, 5);
@@ -33,7 +33,7 @@ function updateObjective() {
   const text = state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
   ui.objective(text);
 }
-function start() { state.started = true; ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); save(); }
+function start() { state.started = true; audio.start(); ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); save(); }
 document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); location.reload(); };
 document.querySelector("#continue-game").onclick = () => { if (saved) start(); else ui.toast("No checkpoint found. Choose New Game."); };
 document.querySelector("#resume").onclick = () => { ui.pause.classList.add("hidden"); renderer.domElement.requestPointerLock?.(); };
@@ -45,7 +45,7 @@ document.querySelector("#lock-submit").onclick = () => {
   const value = document.querySelector("#lock-code").value;
   const feedback = document.querySelector("#lock-feedback");
   if (value === "1207") { state.locker = true; state.key = true; state.items.push("Rusty station key","Kabir photograph","Station map"); state.notebook.push("Locker code: 1207 — the railway calendar reads 12 July."); feedback.textContent = "CLICK. The locker opens."; ui.toast("Rusty key collected."); ui.closeLock(); updateObjective(); save(); }
-  else feedback.textContent = "The mechanism refuses to turn.";
+  else { audio.error(); feedback.textContent = "The mechanism refuses to turn."; }
 };
 document.addEventListener("keydown", e => {
   keys[e.code] = true;
@@ -69,10 +69,10 @@ function interact() {
   const obj = hits[0].object, type = obj.userData.interact;
   if (type === "fuse") {
     const id = obj.userData.fuseId;
-    if (!state.fuses.includes(id)) { state.fuses.push(id); state.items.push("Electrical fuse "+id); state.notebook.push("Fuse "+id+" recovered from Platform 1."); obj.visible=false; ui.toast("Fuse collected ("+state.fuses.length+"/3)."); save(); }
+    if (!state.fuses.includes(id)) { state.fuses.push(id); audio.pickup(); state.items.push("Electrical fuse "+id); state.notebook.push("Fuse "+id+" recovered from Platform 1."); obj.visible=false; ui.toast("Fuse collected ("+state.fuses.length+"/3)."); save(); }
   } else if (type === "fuseboard") {
     if (state.fuses.length < 3) ui.toast("The board needs three fuses.");
-    else if (!state.power) { state.power=true; state.notebook.push("Emergency power restored. A hidden circuit hums below the ticket counter."); ui.toast("Emergency power restored."); updateObjective(); save(); }
+    else if (!state.power) { state.power=true; audio.power(); state.notebook.push("Emergency power restored. A hidden circuit hums below the ticket counter."); ui.toast("Emergency power restored."); updateObjective(); save(); }
     else ui.toast("The emergency board is already active.");
   } else if (type === "locker") {
     if (!state.power) ui.toast("The locker keypad has no power.");
@@ -134,7 +134,7 @@ function animate(now) {
     flashlight.target.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw)*5,Math.sin(pitch)*5,-Math.cos(yaw)*5));
     if(state.light && state.battery>0) { state.battery=Math.max(0,state.battery-dt*0.22); flashlight.visible=true; } else flashlight.visible=false;
     ui.battery(state.battery); ui.setBatteryLow(); nearestPrompt();
-    if(state.power && !state.seenFigure && camera.position.z < -24) { state.seenFigure=true; silhouette.visible=true; ui.toast("A figure stands beyond the yellow line."); state.notebook.push("A dark figure stood by the tracks. When the lights flickered, it was gone."); save(); }
+    if(state.power && !state.seenFigure && camera.position.z < -24) { state.seenFigure=true; silhouette.visible=true; audio.scare(); ui.toast("A figure stands beyond the yellow line."); state.notebook.push("A dark figure stood by the tracks. When the lights flickered, it was gone."); save(); }
     if(Math.floor(now/1000)%12===0 && now-toastCooldown>11000) { toastCooldown=now; if(state.power) ui.toast("Attention please…"); }
   }
   renderer.render(scene,camera);
