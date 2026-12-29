@@ -135,11 +135,23 @@ export function buildStation(scene) {
     }
   }
   // Six parallel rails with sleepers; the track corridors run far into the dark.
+  const sleeperGeometry = new THREE.BoxGeometry(5.5,.13,.24);
+  const sleeperInstances = new THREE.InstancedMesh(sleeperGeometry,rust,6*160);
+  sleeperInstances.name="instanced railway sleepers";
+  const sleeperTransform = new THREE.Object3D();
+  let sleeperIndex=0;
   for(const x of [-52,-32,-12,8,28,48]) {
     cube(scene,"long track ballast",x,-.12,-135,8,.32,184,mat("#202426"));
     for(const dx of [-1.25,1.25]) cube(scene,"long steel rail",x+dx,.08,-135,.16,.28,184,steel);
-    for(let z=-226;z<-43;z+=1.15) cube(scene,"track sleeper",x,-.005,z,5.5,.13,.24,rust);
+    for(let z=-226;z<-43;z+=1.15) {
+      sleeperTransform.position.set(x,-.005,z);
+      sleeperTransform.updateMatrix();
+      sleeperInstances.setMatrixAt(sleeperIndex++,sleeperTransform.matrix);
+    }
   }
+  sleeperInstances.count=sleeperIndex;
+  sleeperInstances.instanceMatrix.needsUpdate=true;
+  scene.add(sleeperInstances);
   // Two foot overbridges with stairs, railings and lit enclosed walkways.
   for(const z of [-82,-166]) {
     cube(scene,"footbridge walkway",0,7.1,z,108,.42,5.5,concrete);
