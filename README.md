@@ -1,6 +1,18 @@
 # PLATFORM 0: THE LAST ANNOUNCEMENT
 
-A first-person psychological horror game set in the fictional Raatpur Junction. The current development build contains the Chapter 1 investigation loop: station exploration, flashlight, three fuse pickups, emergency power, a date-based locker clue, station-master key, checkpoint restoration, notebook, procedural ambience and a chapter-ending announcement.
+A first-person 3D psychological horror mystery inspired by **Motihari Junction, Bihar**. The station layout, incidents, characters and supernatural story are fictional; this is not a simulation of real incidents at the actual railway station.
+
+## Story structure
+The full story is designed as one continuous escape journey divided into **eight clue chapters**. Each chapter is completed by solving its central clue, not by replaying the same scripted scare. Encounters are intended to vary by location and player exploration. After the eighth clue, the finale becomes a train-top escape sequence.
+
+1. The Last Train — recover the station's first missing record.
+2. The Silent Waiting Room — identify which passenger never boarded.
+3. The Signal That Shouldn't Exist — decode the dead signal.
+4. The Coach Without a Number — find the hidden carriage record.
+5. Beneath the Footbridge — trace the sound below the station.
+6. The Timetable Loop — break the repeating 12:07 schedule.
+7. The Platform Zero Manifest — discover who the final passenger is.
+8. The Last Announcement — solve the final clue and escape on the moving train.
 
 ## Run locally
 - Install Node.js 20 or newer.
@@ -12,8 +24,8 @@ A first-person psychological horror game set in the fictional Raatpur Junction. 
 - Desktop: WASD move, mouse look (click the game), Shift sprint, C crouch, E interact, F flashlight, I inventory, J notebook, Esc pause.
 - Touch: left pad moves; swipe the right side to look; on-screen buttons interact, sprint, crouch, flashlight, inventory and notebook.
 
-## Current build status
-**Development status: Chapter 1 in progress.** This is not yet the finished game. Chapter 1 still needs a full QA pass, expanded scripted scares, refined collision/interaction handling, accessibility checks and performance testing. Later chapters, final endings and the Android APK are not complete.
+## Development status
+Chapter 1 is being expanded. The eight-chapter outline and final train escape are the intended design; they are not all playable yet. Browser build and deployment still require verification.
 
 ## Tech
 Three.js, JavaScript ES modules, Vite, Web Audio API and localStorage checkpoint saves.
