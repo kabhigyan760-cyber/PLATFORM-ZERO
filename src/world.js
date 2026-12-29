@@ -66,12 +66,26 @@ export function buildStation(scene) {
   const logbook = cube(scene, "station duty log", 6.2, 1.98, -9, 0.7, 0.1, 0.48, mat("#9b8155"), "logbook");
   cube(scene, "office chair", 6.2, 0.55, -7.5, 0.8, 1.1, 0.8, dark);
 
-  // Distant silhouette, deliberately non-interactive.
+  // Three distinct, one-time apparitions. Their order depends on where the player explores.
   const silhouette = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 1.8, 4, 8), mat("#050608"));
   silhouette.position.set(-5, 1.3, -29); scene.add(silhouette);
-  const eye = new THREE.PointLight("#9c2420", 2, 2); eye.position.set(-5,2.7,-28.5); scene.add(eye);
+  const counterShadow = new THREE.Group();
+  const shadowBody = new THREE.Mesh(new THREE.CapsuleGeometry(.3,.75,3,7),mat("#07090a"));
+  shadowBody.position.set(0,.75,0); shadowBody.rotation.x=.55; counterShadow.add(shadowBody);
+  const shadowHead = new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat("#030405"));
+  shadowHead.position.set(.12,1.35,.12); counterShadow.add(shadowHead);
+  counterShadow.position.set(-6,0,-5); scene.add(counterShadow);
+  const benchShadow = new THREE.Group();
+  const benchBody = new THREE.Mesh(new THREE.CapsuleGeometry(.25,1.15,3,7),mat("#080a0b"));
+  benchBody.position.y=1.15; benchBody.scale.set(.72,1,.72); benchShadow.add(benchBody);
+  benchShadow.position.set(4,0,-21); scene.add(benchShadow);
+  const encounters = [
+    {id:"tracks",actor:silhouette,position:[-5,-29],shift:[0,0],message:"Something is standing beyond the yellow line.",note:"A tall figure appeared beside the tracks, then vanished when the lights blinked."},
+    {id:"counter",actor:counterShadow,position:[-6,-5],shift:[.6,0],message:"A movement slips behind the ticket counter.",note:"A crouched shape moved behind the closed ticket counter. No footsteps followed."},
+    {id:"bench",actor:benchShadow,position:[4,-21],shift:[0,-.3],message:"The waiting bench is no longer empty.",note:"A thin figure appeared beside the far waiting bench. Looking away made it disappear."}
+  ];
   // Extra station dressing: signage, benches, luggage and wall fixtures.
-  const platformSign = new THREE.Mesh(new THREE.BoxGeometry(4.8,1.1,.12), signMaterial("RAATPUR JUNCTION","PLATFORM 1  •  EAST WING"));
+  const platformSign = new THREE.Mesh(new THREE.BoxGeometry(4.8,1.1,.12), signMaterial("MOTIHARI JUNCTION","PLATFORM 1  •  EAST WING"));
   platformSign.position.set(0,4.15,-10); scene.add(platformSign);
   const helpSign = new THREE.Mesh(new THREE.BoxGeometry(2.8,.75,.1), signMaterial("ENQUIRY","NO STAFF ON DUTY"));
   helpSign.position.set(-5.2,3.45,-10); scene.add(helpSign);
@@ -87,5 +101,5 @@ export function buildStation(scene) {
   const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.12,32),mat("#c6bda4"));
   clockFace.rotation.x=Math.PI/2; clockFace.position.set(-7.7,3.5,-20); scene.add(clockFace);
   const clockHand = cube(scene,"stopped clock hand",-7.7,3.5,-20.09,.05,.42,.035,dark); clockHand.rotation.z=-.55;
-  return { door, silhouette, platformLamps };
+  return { door, silhouette, platformLamps, encounters };
 }
