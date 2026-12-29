@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
 export default defineConfig({
-  base: process.env.GITHUB_ACTIONS ? "/PLATFORM-ZERO/" : "/"
+  // Relative asset URLs work both on GitHub Pages and inside the Android WebView.
+  base: "./"
 });
