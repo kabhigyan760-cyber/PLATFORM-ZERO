@@ -29,3 +29,12 @@ Chapter 1 contains the fuse, locker and station-office investigation. Chapter 2 
 
 ## Tech
 Three.js, JavaScript ES modules, Vite, Web Audio API and localStorage checkpoint saves.
+
+
+## Mobile and presentation update
+- Landscape-first mobile play with an on-screen rotate reminder when the device is portrait.
+- Main menu includes New Game, Continue, Settings and Normal / Medium / Hard horror modes.
+- Settings include graphics quality, look sensitivity, character dialogue subtitles and mobile haptics.
+- Character subtitle dialogue and brief camera fear reactions accompany distinct encounters.
+- Difficulty changes encounter proximity, scare response and flashlight drain.
+- Graphics quality adjusts render resolution and enables soft shadows on High.
