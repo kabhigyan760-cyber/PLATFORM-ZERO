@@ -201,7 +201,7 @@ export function buildStation(scene) {
     cube(scene,"outer boundary wall",x,2.2,-135,.6,4.4,190,dark);
     for(let z=-220;z<-48;z+=13) {
       const trunk=cube(scene,"yard tree trunk",x+(x<0?4:-4),1.2,z,.55,2.4,.55,rust);
-      const crown=new THREE.Mesh(new THREE.ConeGeometry(2.4,6,7),mat("#17231e)); crown.position.set(trunk.position.x,5,z); scene.add(crown);
+      const crown=new THREE.Mesh(new THREE.ConeGeometry(2.4,6,7),mat("#17231e")); crown.position.set(trunk.position.x,5,z); scene.add(crown);
     }
   }
   for(const [x,z] of [[-58,-75],[58,-92],[-58,-183],[58,-188]]) {
