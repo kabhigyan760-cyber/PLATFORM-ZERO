@@ -113,10 +113,9 @@ function move(dt) {
   const speed = keys.ShiftLeft || touchSprint ? 5.1 : keys.KeyC || touchCrouch ? 1.6 : 3.1;
   const next = camera.position.clone().addScaledVector(dir,speed*dt);
   next.x = THREE.MathUtils.clamp(next.x,-7.8,7.8); next.z = THREE.MathUtils.clamp(next.z,-36,7);
-  // Keep player outside the solid ticket counter and office wall.
-  if (!(next.x < -2.1 && next.x > -7 && next.z < -4.1 && next.z > -6.1)) camera.position.x=next.x;
-  else camera.position.x = next.x;
-  camera.position.z=next.z;
+  // The station-master office remains physically sealed until its key is used.
+  const blockedOffice = !state.unlocked && next.x > 4.15 && next.z < -7.2 && next.z > -16.2;
+  if (!blockedOffice) { camera.position.x=next.x; camera.position.z=next.z; }
   camera.position.y=keys.KeyC || touchCrouch ? 1.05 : 1.7;
 }
 let touchMove={x:0,y:0}, touchSprint=false, touchCrouch=false;
