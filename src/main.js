@@ -358,7 +358,7 @@ function playerDeath(){
  audio.scare();if(settings.vibration&&navigator.vibrate)navigator.vibrate(180);
  if((state.day||1)>=5){
   localStorage.removeItem("platform-zero-save-v1");
-  Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,signalMapRead:false,trainPlateRead:false,chapter3Complete:false,day:1,deaths:0,completed:false,storyClues:[],puzzleSteps:[],escapeSequence:false,introSeen:false,clueLayout:makeClueLayout(),notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]});
+  Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,signalMapRead:false,trainPlateRead:false,chapter3Complete:false,day:1,deaths:0,completed:false,storyClues:[],puzzleSteps:[],escapeSequence:false,escapeElapsed:0,introSeen:false,clueLayout:makeClueLayout(),notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]});
   for(const e of encounters){e.actor.visible=false;e.dangerUntil=0;e.hideAt=0;}applyClueLayout();syncProgressVisibility();
   camera.position.set(...bedSpawnPoints[0]);yaw=0;pitch=0;camera.rotation.set(0,0,0);ui.openPanel("Five Lives Exhausted","THE STATION RESETS","<p>Your fifth life has ended. The investigation returns to its first night.</p><p class='feedback'>DAY 1 • BED 1 • CLUE 1</p>");updateObjective();return;
  }
