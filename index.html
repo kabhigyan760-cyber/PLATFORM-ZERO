@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#080b10" />
+  <title>PLATFORM 0 — THE LAST ANNOUNCEMENT</title>
+</head>
+<body>
+  <div id="app">
+    <div id="menu" class="screen">
+      <div class="menu-backdrop"></div>
+      <div class="menu-content">
+        <p class="eyebrow">RAATPUR JUNCTION • 12:07 AM</p>
+        <h1>PLATFORM <span>0</span></h1>
+        <h2>THE LAST ANNOUNCEMENT</h2>
+        <p class="tagline">Some trains take you somewhere you were never supposed to go.</p>
+        <button id="new-game" class="primary">NEW GAME</button>
+        <button id="continue-game">CONTINUE</button>
+        <p class="menu-note">A psychological horror experience</p>
+      </div>
+    </div>
+
+    <div id="hud" class="hidden">
+      <div class="topline"><span>RAATPUR JUNCTION</span><span id="chapter-label">CHAPTER 1 — THE LAST TRAIN</span></div>
+      <div id="objective">Find the station office.</div>
+      <div id="crosshair">+</div>
+      <div id="prompt"></div>
+      <div id="battery">FLASHLIGHT <b id="battery-value">100%</b></div>
+      <div id="toast"></div>
+      <div id="mobile-controls" class="hidden">
+        <div id="move-pad"><span>MOVE</span></div>
+        <div id="look-zone"></div>
+        <div class="mobile-actions">
+          <button data-action="interact">E</button><button data-action="flashlight">F</button>
+          <button data-action="sprint">RUN</button><button data-action="crouch">C</button>
+          <button data-action="inventory">BAG</button><button data-action="notebook">NOTES</button>
+          <button data-action="pause">Ⅱ</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel" class="panel hidden">
+      <button id="panel-close" class="close">×</button>
+      <p class="eyebrow" id="panel-kicker">INVESTIGATION</p>
+      <h2 id="panel-title">Notebook</h2>
+      <div id="panel-body"></div>
+    </div>
+
+    <div id="lock-panel" class="panel hidden">
+      <button id="lock-close" class="close">×</button>
+      <p class="eyebrow">MECHANICAL LOCK</p><h2>STATION OFFICE</h2>
+      <p class="muted">A four-digit combination.</p>
+      <input id="lock-code" inputmode="numeric" maxlength="4" placeholder="••••" />
+      <button id="lock-submit" class="primary">UNLOCK</button>
+      <p id="lock-feedback" class="feedback"></p>
+    </div>
+
+    <div id="pause" class="screen hidden">
+      <div class="pause-card"><p class="eyebrow">RAATPUR JUNCTION</p><h2>PAUSED</h2>
+        <button id="resume" class="primary">RESUME</button>
+        <button id="save">SAVE CHECKPOINT</button>
+        <button id="to-menu">MAIN MENU</button>
+      </div>
+    </div>
+    <div id="fade"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
