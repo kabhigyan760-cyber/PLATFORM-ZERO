@@ -23,7 +23,7 @@ const { door, silhouette, platformLamps, encounters } = buildStation(scene);
 silhouette.visible = false;
 encounters.forEach(item => { item.actor.visible = false; });
 
-const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
+const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], chapter2Complete:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 const saved = loadSave();
 if (saved) Object.assign(state, saved);
 for (const id of state.fuses) { const fuse = scene.getObjectByName("fuse-"+id); if (fuse) fuse.visible=false; }
@@ -40,11 +40,11 @@ const clock = new THREE.Clock();
 function save() { writeSave({ ...state, notebook:state.notebook, items:state.items }); ui.toast("Checkpoint saved."); }
 function updateObjective() {
   document.querySelector("#chapter-label").textContent = state.chapter >= 2 ? "CLUE 2 / 8 — THE SILENT WAITING ROOM" : "CLUE 1 / 8 — THE LAST TRAIN";
-  const text = state.chapter >= 2 ? (state.chapter2Clues.length < 3 ? "Search the waiting room for three passenger traces ("+state.chapter2Clues.length+"/3)." : "Inspect the unclaimed-property board and identify the missing passenger.") : state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
+  const text = state.chapter >= 2 ? (state.chapter2Complete ? "Clue 2 complete — the signal room is the next destination." : state.chapter2Clues.length < 3 ? "Search the waiting room for three passenger traces ("+state.chapter2Clues.length+"/3)." : "Inspect the unclaimed-property board and identify the missing passenger.") : state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
   ui.objective(text);
 }
 function start() { state.started = true; audio.start(); ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); if (!state.introSeen) { state.introSeen=true; ui.openPanel("The Last Train","CHAPTER 1 — PROLOGUE","<p>12:07 AM. The last train was supposed to pass through Motihari Junction.</p><p>You woke on a cold platform with no memory of arriving. The station clock is frozen. The ticket windows are shut. Somewhere beyond the tracks, a public-address speaker clicks on.</p><blockquote>“Attention, passengers. The last service is delayed. Please remain on the platform.”</blockquote><p>Find the first clue hidden in the station. Motihari Junction is familiar, but tonight its platforms do not obey the rules you know. Do not follow any voice that calls you by name.</p>"); } save(); }
-document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],introSeen:false,notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); start(); };
+document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,introSeen:false,notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); start(); };
 document.querySelector("#continue-game").onclick = () => { if (saved) start(); else ui.toast("No checkpoint found. Choose New Game."); };
 document.querySelector("#resume").onclick = () => { ui.pause.classList.add("hidden"); renderer.domElement.requestPointerLock?.(); };
 document.querySelector("#save").onclick = save;
@@ -106,8 +106,9 @@ function interact() {
   } else if (type === "clue2-board") {
     if (state.chapter < 2) { ui.toast("The board is covered in dust."); return; }
     if (state.chapter2Clues.length < 3) ui.toast("Three passenger traces are needed. Keep searching.");
+    else if (state.chapter2Complete) ui.toast("The passenger record is already complete.");
     else {
-      state.chapter=3; state.notebook.push("Waiting-room clue solved: the missing passenger was listed for Coach S-0, seat 07. The initials K.R. match the photograph.");
+      state.chapter2Complete=true; state.notebook.push("Waiting-room clue solved: the missing passenger was listed for Coach S-0, seat 07. The initials K.R. match the photograph.");
       audio.announcement(); updateObjective(); save();
       ui.openPanel("The Silent Waiting Room","CLUE 2 — COMPLETE","<p>The three traces fit together: a torn ticket, an unclaimed luggage tag and a damaged photograph.</p><blockquote>COACH S-0 • SEAT 07 • K.R.</blockquote><p>The board clicks by itself. A new destination appears beneath the old timetable: SIGNAL ROOM.</p><p class='feedback'>CLUE 2 COMPLETE</p><p class='muted'>The next clue is now active.</p>");
     }
