@@ -6,7 +6,16 @@ function cube(scene, name, x, y, z, sx, sy, sz, material, interact = null) {
   mesh.position.set(x, y, z); mesh.name = name; mesh.userData.interact = interact;
   mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
 }
-export function buildStation(scene) {
+function signMaterial(title, subtitle) {
+  const canvas = document.createElement("canvas"); canvas.width = 1024; canvas.height = 256;
+  const ctx = canvas.getContext("2d"); ctx.fillStyle = "#17201e"; ctx.fillRect(0,0,1024,256);
+  ctx.strokeStyle = "#9a8050"; ctx.lineWidth = 12; ctx.strokeRect(8,8,1008,240);
+  ctx.textAlign = "center"; ctx.fillStyle = "#e2d4b2"; ctx.font = "bold 72px Arial"; ctx.fillText(title,512,105);
+  ctx.fillStyle = "#b5b3a5"; ctx.font = "34px monospace"; ctx.fillText(subtitle,512,180);
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({map:texture,roughness:.9});
+}
+\nexport function buildStation(scene) {
   const concrete = mat("#343a3d"), dark = mat("#151a1d"), green = mat("#34433d"), rust = mat("#574337"), yellow = mat("#8a7848");
   scene.background = new THREE.Color("#080d13");
   scene.fog = new THREE.FogExp2("#080d13", 0.035);
@@ -54,5 +63,22 @@ export function buildStation(scene) {
   const silhouette = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 1.8, 4, 8), mat("#050608"));
   silhouette.position.set(-5, 1.3, -29); scene.add(silhouette);
   const eye = new THREE.PointLight("#9c2420", 2, 2); eye.position.set(-5,2.7,-28.5); scene.add(eye);
+  // Extra station dressing: signage, benches, luggage and wall fixtures.
+  const platformSign = new THREE.Mesh(new THREE.BoxGeometry(4.8,1.1,.12), signMaterial("RAATPUR JUNCTION","PLATFORM 1  •  EAST WING"));
+  platformSign.position.set(0,4.15,-10); scene.add(platformSign);
+  const helpSign = new THREE.Mesh(new THREE.BoxGeometry(2.8,.75,.1), signMaterial("ENQUIRY","NO STAFF ON DUTY"));
+  helpSign.position.set(-5.2,3.45,-10); scene.add(helpSign);
+  for (const z of [-9,-21]) {
+    const bench = cube(scene,"waiting bench",1.8,.58,z,3.2,.16,.72,rust);
+    for (const x of [.5,3.1]) cube(scene,"bench support",[x,.3,z],[.12,.55,.12],dark);
+    cube(scene,"abandoned newspaper",[1.2,.72,z],[.8,.035,.48],mat("#a59b80"));
+  }
+  const luggage = cube(scene,"old travel trunk",5.8,.42,-25,1.25,.82,.8,rust);
+  cube(scene,"trunk latch",5.8,.43,-24.57,.2,.16,.08,brass);
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(.34,.29,.85,14),green);
+  bin.position.set(-7,.43,-12); scene.add(bin);
+  const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.12,32),mat("#c6bda4"));
+  clockFace.rotation.x=Math.PI/2; clockFace.position.set(-7.7,3.5,-20); scene.add(clockFace);
+  const clockHand = cube(scene,"stopped clock hand",[-7.7,3.5,-20.09],[.05,.42,.035],dark); clockHand.rotation.z=-.55;
   return { door, silhouette };
 }
