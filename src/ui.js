@@ -28,6 +28,6 @@ export class UI {
   closePanel() { this.panel.classList.add("hidden"); }
   openLock() { this.lockPanel.classList.remove("hidden"); document.querySelector("#lock-code").value = ""; document.querySelector("#lock-feedback").textContent = ""; }
   closeLock() { this.lockPanel.classList.add("hidden"); }
-  isOverlayOpen() { return !this.panel.classList.contains("hidden") || !this.lockPanel.classList.contains("hidden") || !this.pause.classList.contains("hidden"); }
+  isOverlayOpen() { return !this.panel.classList.contains("hidden") || !this.lockPanel.classList.contains("hidden") || !this.pause.classList.contains("hidden") || !document.querySelector("#settings-panel").classList.contains("hidden"); }
   setBatteryLow() { document.querySelector("#battery").classList.toggle("low", Number(document.querySelector("#battery-value").textContent.replace("%","")) < 20); }
 }
