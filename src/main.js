@@ -27,7 +27,7 @@ const settings = { mode:localStorage.getItem("platform-zero-mode")||"normal", qu
 const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], chapter2Complete:false, tvClueHeard:false, signalMapRead:false, trainPlateRead:false, chapter3Complete:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 let saved = loadSave();
 if (saved) Object.assign(state, saved);
-if(!Array.isArray(state.storyClues))state.storyClues=[];if(!Array.isArray(state.puzzleSteps))state.puzzleSteps=[];if(!Array.isArray(state.chapter2Clues))state.chapter2Clues=[];if(!Array.isArray(state.fuses))state.fuses=[];if(!Array.isArray(state.encounters))state.encounters=[];if(!Array.isArray(state.items))state.items=[];if(!Array.isArray(state.notebook))state.notebook=["12 July — the station clock stopped at 12:07 AM."];if(!Number.isFinite(state.escapeElapsed))state.escapeElapsed=0;if(!state.day)state.day=1;if(!Number.isFinite(state.deaths))state.deaths=0;
+if(!Array.isArray(state.storyClues))state.storyClues=[];if(!Array.isArray(state.puzzleSteps))state.puzzleSteps=[];if(!Array.isArray(state.chapter2Clues))state.chapter2Clues=[];if(!Array.isArray(state.fuses))state.fuses=[];if(!Array.isArray(state.encounters))state.encounters=[];if(!Array.isArray(state.items))state.items=[];if(!Array.isArray(state.notebook))state.notebook=["12 July — the station clock stopped at 12:07 AM."];if(!Number.isFinite(state.escapeElapsed))state.escapeElapsed=0;if(!Number.isFinite(state.escapeStage))state.escapeStage=0;if(!Number.isFinite(state.escapeMistakes))state.escapeMistakes=0;if(!state.day)state.day=1;if(!Number.isFinite(state.deaths))state.deaths=0;
 
 // Each fresh investigation gets a different clue layout. The layout is saved
 // with the checkpoint, so Continue restores the exact same clue positions.
@@ -130,10 +130,11 @@ function say(line, duration=4200) {
   box._timer=setTimeout(()=>box.classList.add("hidden"),duration);
 }
 function start() { state.started = true; if(!state.day)state.day=1; applyGraphics(); enterLandscape(); audio.start(); ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); if (!state.introSeen) { state.introSeen=true; say("Abhi: Yeh Motihari Junction hi hai… lekin itni raat ko yahan koi kaise ho sakta hai?",6500); ui.openPanel("The Last Train","CHAPTER 1 — PROLOGUE","<p>12:07 AM. The last train was supposed to pass through Motihari Junction.</p><p>You woke on a cold platform with no memory of arriving. The station clock is frozen. The ticket windows are shut. Somewhere beyond the tracks, a public-address speaker clicks on.</p><blockquote>“Attention, passengers. The last service is delayed. Please remain on the platform.”</blockquote><p>Find the first clue hidden in the station. Motihari Junction is familiar, but tonight its platforms do not obey the rules you know. Do not follow any voice that calls you by name.</p>"); } save(); }
-document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,signalMapRead:false,trainPlateRead:false,chapter3Complete:false,day:1,deaths:0,completed:false,storyClues:[],puzzleSteps:[],escapeSequence:false,escapeElapsed:0,introSeen:false,clueLayout:makeClueLayout(),notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); applyClueLayout();syncProgressVisibility(); camera.position.set(...bedSpawnPoints[0]); start(); };
+document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,signalMapRead:false,trainPlateRead:false,chapter3Complete:false,day:1,deaths:0,completed:false,storyClues:[],puzzleSteps:[],escapeSequence:false,escapeElapsed:0,escapeStage:0,escapeMistakes:0,escapePromptUntil:0,introSeen:false,clueLayout:makeClueLayout(),notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); applyClueLayout();syncProgressVisibility(); camera.position.set(...bedSpawnPoints[0]); start(); };
 document.querySelector("#continue-game").onclick = () => {
   const checkpoint=loadSave();
   if(!checkpoint){ui.toast("No checkpoint found. Choose New Game.");return;}
+  if(checkpoint.completed){ui.openPanel("Beyond Platform Zero","ESCAPE COMPLETE","<p>This checkpoint has already completed the journey.</p><p class=\"feedback\">YOU ESCAPED PLATFORM ZERO</p>");return;}
   saved=checkpoint;Object.assign(state,checkpoint);
   if(!Array.isArray(state.storyClues))state.storyClues=[];
   if(!Array.isArray(state.chapter2Clues))state.chapter2Clues=[];
@@ -147,6 +148,9 @@ document.querySelector("#continue-game").onclick = () => {
   if(!Array.isArray(state.encounters))state.encounters=[];
   if(!Array.isArray(state.items))state.items=[];
   if(!Number.isFinite(state.escapeElapsed))state.escapeElapsed=0;
+  if(!Number.isFinite(state.escapeStage))state.escapeStage=0;
+  if(!Number.isFinite(state.escapeMistakes))state.escapeMistakes=0;
+  state.escapePromptUntil=0;
   if(!state.day)state.day=1;
   if(!state.clueLayout)state.clueLayout=makeClueLayout();
   applyClueLayout();syncProgressVisibility();
@@ -180,6 +184,7 @@ document.querySelector("#lock-submit").onclick = () => {
 };
 document.addEventListener("keydown", e => {
   keys[e.code] = true;
+  if(state.escapeSequence&&(e.code==="Space"||e.code==="KeyE")){e.preventDefault();escapeAction();}
   if (e.code === "Escape" && state.started) { ui.pause.classList.toggle("hidden"); document.exitPointerLock?.(); }
   if (e.code === "KeyF") toggleLight();
   if (e.code === "KeyE") interact();
@@ -194,6 +199,7 @@ function toggleLight() { state.light = !state.light; flashlight.visible = state.
 function showInventory() { ui.openPanel("Inventory","COLLECTED OBJECTS",state.items.length ? "<ul>"+state.items.map(x=>"<li>"+x+"</li>").join("")+"</ul>" : "<p>Your inventory is empty.</p>"); }
 function showNotebook() { ui.openPanel("Investigation notebook","RECORDED CLUES","<ul>"+state.notebook.map(x=>"<li>"+x+"</li>").join("")+"</ul>"); }
 function interact() {
+  if(state.escapeSequence){escapeAction();return;}
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
   const hits = raycaster.intersectObjects(scene.children,true).filter(h=>h.object.userData.interact);
   if (!hits.length || hits[0].distance > 3.2) return;
@@ -315,7 +321,7 @@ function interact() {
     }
   } else if(type==="final-escape"){
     if(state.chapter<8||!state.storyClues.includes("announcement-reel")){ui.toast("Recover the final announcement reel first.");return;}
-    state.escapeSequence=true;state.started=true;state.escapeElapsed=0;
+    state.escapeSequence=true;state.started=true;state.escapeElapsed=0;state.escapeStage=0;state.escapeMistakes=0;state.escapePromptUntil=0;
     const train=scene.getObjectByName("final escape train");if(train)train.visible=true;
     ui.closePanel();ui.toast("Abhi climbs onto the moving train roof. Hold on!");
     say("Abhi: Train chal padi! Mujhe upar chadhna hoga… ab peeche nahi dekhna!",5000);
@@ -392,13 +398,26 @@ function move(dt) {
   camera.position.y=keys.KeyC || touchCrouch ? 1.05 : 1.7;
 }
 let touchMove={x:0,y:0}, touchSprint=false, touchCrouch=false;
+let lastEscapeSave=0;
+function escapeAction(){
+  if(!state.escapeSequence)return;
+  const now=performance.now();
+  if(state.escapePromptUntil&&now<=state.escapePromptUntil){
+    state.escapePromptUntil=0;audio.announcement();
+    const box=document.querySelector("#escape-prompt");if(box)box.classList.add("hidden");
+    state.escapeStage=(state.escapeStage||0)+1;
+    ui.toast("Good move — Abhi keeps balance on the roof.");
+    writeSave({...state});
+  }else if(state.escapePromptUntil){ui.toast("Too late — the train jolts!");}
+  else ui.toast("Wait for the next danger cue.");
+}
 const pad=document.querySelector("#move-pad");
 pad.addEventListener("pointerdown",e=>pad.setPointerCapture(e.pointerId));
 pad.addEventListener("pointermove",e=>{if(e.buttons){const r=pad.getBoundingClientRect();touchMove={x:THREE.MathUtils.clamp((e.clientX-r.left-r.width/2)/(r.width/2),-1,1),y:THREE.MathUtils.clamp((e.clientY-r.top-r.height/2)/(r.height/2),-1,1)};}});
 pad.addEventListener("pointerup",()=>touchMove={x:0,y:0});
 document.querySelector("#look-zone").addEventListener("pointerdown",e=>{e.currentTarget.dataset.x=e.clientX;e.currentTarget.dataset.y=e.clientY;e.currentTarget.setPointerCapture(e.pointerId);});
 document.querySelector("#look-zone").addEventListener("pointermove",e=>{if(e.buttons){const el=e.currentTarget,dx=e.clientX-Number(el.dataset.x),dy=e.clientY-Number(el.dataset.y);look(dx,dy);el.dataset.x=e.clientX;el.dataset.y=e.clientY;}});
-document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{const a=b.dataset.action;if(a==="interact")interact();if(a==="flashlight")toggleLight();if(a==="sprint")touchSprint=!touchSprint;if(a==="crouch")touchCrouch=!touchCrouch;if(a==="inventory")showInventory();if(a==="notebook")showNotebook();if(a==="pause")ui.pause.classList.remove("hidden");}));
+document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{const a=b.dataset.action;if(a==="interact")interact();if(a==="brace")escapeAction();if(a==="flashlight")toggleLight();if(a==="sprint")touchSprint=!touchSprint;if(a==="crouch")touchCrouch=!touchCrouch;if(a==="inventory")showInventory();if(a==="notebook")showNotebook();if(a==="pause")ui.pause.classList.remove("hidden");}));
 function animate(now) {
   requestAnimationFrame(animate);
   const dt=Math.min((now-last)/1000,0.05); last=now;
@@ -415,7 +434,28 @@ function animate(now) {
         camera.position.set(train.position.x,3.85+Math.sin(state.escapeElapsed*5.4)*.045,train.position.z+1.2);
         yaw=Math.sin(state.escapeElapsed*2.2)*.012;pitch=0;camera.rotation.set(0,yaw,0);
       }
-      if(state.escapeElapsed>9.5){state.escapeSequence=false;state.completed=true;state.started=false;save();ui.openPanel("Beyond Platform Zero","ESCAPE COMPLETE","<p>The train clears the last signal. Motihari Junction fades into the night, and the frozen clock finally moves beyond 12:07.</p><p class='feedback'>YOU ESCAPED PLATFORM ZERO</p>");updateObjective();}
+      const escapeCues=[2.2,4.9,7.5];
+      const escapeLines=["LOW SIGNAL GANTRY — DUCK NOW!","LOOSE ROOF CABLE — BRACE YOURSELF!","PLATFORM ZERO GATE — HOLD ON!"];
+      const escapeBox=document.querySelector("#escape-prompt");
+      if(state.escapePromptUntil&&now>state.escapePromptUntil){
+        state.escapePromptUntil=0;state.escapeMistakes=(state.escapeMistakes||0)+1;
+        if(escapeBox)escapeBox.classList.add("hidden");
+        if(state.escapeMistakes>=3){
+          state.escapeElapsed=0;state.escapeStage=0;state.escapeMistakes=0;
+          if(train)train.position.set(0,0,-224);
+          ui.toast("The train slows near the signal. Try the roof sequence again!");
+        }else{
+          state.escapeStage=(state.escapeStage||0)+1;
+          ui.toast("Abhi loses time regaining balance. Watch for the next cue.");
+        }
+      }
+      if(!state.escapePromptUntil&&(state.escapeStage||0)<3&&state.escapeElapsed>=escapeCues[state.escapeStage||0]){
+        state.escapePromptUntil=now+1700;
+        if(escapeBox){escapeBox.textContent=escapeLines[state.escapeStage||0]+"  [SPACE / E / BRACE]";escapeBox.classList.remove("hidden");}
+        say("Abhi: "+escapeLines[state.escapeStage||0],1700);
+      }
+      if(state.escapeElapsed-lastEscapeSave>2.5){lastEscapeSave=state.escapeElapsed;writeSave({...state});}
+      if(state.escapeElapsed>10.2&&(state.escapeStage||0)>=3&&!state.escapePromptUntil){state.escapeSequence=false;state.completed=true;state.started=false;const box=document.querySelector("#escape-prompt");if(box)box.classList.add("hidden");save();ui.openPanel("Beyond Platform Zero","ESCAPE COMPLETE","<p>The train clears the last signal. Motihari Junction fades into the night, and the frozen clock finally moves beyond 12:07.</p><p class='feedback'>YOU ESCAPED PLATFORM ZERO</p>");updateObjective();}
     } else move(dt);
     flashlight.position.copy(camera.position);
     flashlight.target.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw)*5,Math.sin(pitch)*5,-Math.cos(yaw)*5));
