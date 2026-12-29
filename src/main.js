@@ -27,6 +27,32 @@ const settings = { mode:localStorage.getItem("platform-zero-mode")||"normal", qu
 const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], chapter2Complete:false, tvClueHeard:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 const saved = loadSave();
 if (saved) Object.assign(state, saved);
+
+// Each fresh investigation gets a different clue layout. The layout is saved
+// with the checkpoint, so Continue restores the exact same clue positions.
+const clueSpawnSlots = [
+  [-40, .24, -72], [-20, .24, -92], [0, .24, -112],
+  [20, .24, -132], [40, .24, -152], [-40, .24, -172],
+  [-20, .24, -192], [0, .24, -82], [20, .24, -102],
+  [40, .24, -182], [-20, .24, -152], [20, .24, -192]
+];
+function makeClueLayout() {
+  const slots = clueSpawnSlots.slice();
+  for (let i=slots.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [slots[i],slots[j]]=[slots[j],slots[i]];
+  }
+  return { ticket:slots[0], tag:[slots[1][0],.68,slots[1][2]], photo:[slots[2][0],.28,slots[2][2]] };
+}
+if (!state.clueLayout) state.clueLayout = makeClueLayout();
+function applyClueLayout() {
+  for (const id of ["ticket","tag","photo"]) {
+    const object=scene.getObjectByName("chapter2-"+(id==="tag"?"luggage-tag":id==="photo"?"photograph":"ticket"));
+    const position=state.clueLayout?.[id];
+    if(object && Array.isArray(position) && position.length===3) object.position.set(...position);
+  }
+}
+applyClueLayout();
 for (const id of state.fuses) { const fuse = scene.getObjectByName("fuse-"+id); if (fuse) fuse.visible=false; }
 if (state.unlocked) door.visible=false;
 if (state.seenFigure) silhouette.visible=true;
@@ -79,7 +105,7 @@ function say(line, duration=4200) {
   box._timer=setTimeout(()=>box.classList.add("hidden"),duration);
 }
 function start() { state.started = true; applyGraphics(); enterLandscape(); audio.start(); ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); if (!state.introSeen) { state.introSeen=true; say("Abhi: Yeh Motihari Junction hi hai… lekin itni raat ko yahan koi kaise ho sakta hai?",6500); ui.openPanel("The Last Train","CHAPTER 1 — PROLOGUE","<p>12:07 AM. The last train was supposed to pass through Motihari Junction.</p><p>You woke on a cold platform with no memory of arriving. The station clock is frozen. The ticket windows are shut. Somewhere beyond the tracks, a public-address speaker clicks on.</p><blockquote>“Attention, passengers. The last service is delayed. Please remain on the platform.”</blockquote><p>Find the first clue hidden in the station. Motihari Junction is familiar, but tonight its platforms do not obey the rules you know. Do not follow any voice that calls you by name.</p>"); } save(); }
-document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,introSeen:false,notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); start(); };
+document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,introSeen:false,clueLayout:makeClueLayout(),notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); applyClueLayout(); start(); };
 document.querySelector("#continue-game").onclick = () => { if (saved) start(); else ui.toast("No checkpoint found. Choose New Game."); };
 document.querySelector("#resume").onclick = () => { ui.pause.classList.add("hidden"); renderer.domElement.requestPointerLock?.(); };
 document.querySelector("#save").onclick = save;
