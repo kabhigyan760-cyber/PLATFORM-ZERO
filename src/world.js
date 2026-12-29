@@ -110,5 +110,109 @@ export function buildStation(scene) {
   photo.userData.clueId = "photo";
   cube(scene,"chapter2-passenger-board",-7.4,2.2,-16,.12,2.2,2.8,green,"clue2-board");
   cube(scene,"passenger-board-header",-7.31,3.25,-16,.08,.34,2.7,signMaterial("WAITING ROOM","UNCLAIMED PROPERTY"));
-  return { door, silhouette, platformLamps, encounters };
+
+  // Expanded explorable junction: five long platforms, multiple tracks and distant station zones.
+  const platformXs = [-40,-20,0,20,40];
+  const platformNames = ["PLATFORM 1","PLATFORM 2","PLATFORM 3","PLATFORM 4","PLATFORM 5"];
+  const platformFloor = mat("#414648"), roofMat = mat("#252d30"), steel = mat("#626b6d",.35,.72);
+  for (let i=0;i<platformXs.length;i++) {
+    const x=platformXs[i];
+    cube(scene,"junction platform "+(i+1),x,.0,-132,7,.32,190,platformFloor);
+    cube(scene,"yellow safety line "+(i+1),x+3.05,.19,-132,.12,.035,184,yellow);
+    for(let z=-218;z<=-45;z+=17) {
+      cube(scene,"platform roof support",x-2.7,3.1,z,.22,6.2,.22,green);
+      cube(scene,"platform roof support",x+2.7,3.1,z,.22,6.2,.22,green);
+      cube(scene,"platform canopy",x,6.15,z,6.2,.22,17,roofMat);
+      const lamp=new THREE.PointLight("#c6cbbd",5.5,13,2);
+      lamp.position.set(x,5.5,z); scene.add(lamp);
+      cube(scene,"platform light fitting",x,5.95,z,1.3,.1,.3,mat("#a7aa9b",.35));
+    }
+    const board=cube(scene,"platform number board "+(i+1),x,4.25,-54,4.5,1.25,.16,signMaterial(platformNames[i],"MOTIHARI JUNCTION"));
+    board.rotation.y=0;
+    for(let z=-65;z>=-205;z-=35) {
+      cube(scene,"platform bench",x, .62,z,3.3,.18,.72,rust);
+      cube(scene,"platform bin",x-2.5,.55,z-8,.65,1.1,.65,green);
+    }
+  }
+  // Six parallel rails with sleepers; the track corridors run far into the dark.
+  for(const x of [-52,-32,-12,8,28,48]) {
+    cube(scene,"long track ballast",x,-.12,-135,8,.32,184,mat("#202426"));
+    for(const dx of [-1.25,1.25]) cube(scene,"long steel rail",x+dx,.08,-135,.16,.28,184,steel);
+    for(let z=-226;z<-43;z+=1.15) cube(scene,"track sleeper",x,-.005,z,5.5,.13,.24,rust);
+  }
+  // Two foot overbridges with stairs, railings and lit enclosed walkways.
+  for(const z of [-82,-166]) {
+    cube(scene,"footbridge walkway",0,7.1,z,108,.42,5.5,concrete);
+    cube(scene,"footbridge roof",0,10.1,z,108,.2,6.5,roofMat);
+    cube(scene,"footbridge side rail north",0,7.8,z-2.6,108,1.2,.18,steel);
+    cube(scene,"footbridge side rail south",0,7.8,z+2.6,108,1.2,.18,steel);
+    for(const x of [-48,-24,0,24,48]) {
+      const glow=new THREE.PointLight("#aeb9b3",4,12,2); glow.position.set(x,9,z); scene.add(glow);
+      cube(scene,"bridge ceiling lamp",x,9.85,z,.9,.1,.3,mat("#9da99f"));
+    }
+    for(const side of [-1,1]) {
+      const sx=side*48;
+      for(let step=0;step<12;step++) {
+        cube(scene,"footbridge stair",sx-side*step*.85, .35+step*.56,z+side*step*.34,3.5,.35,1.2,concrete);
+      }
+    }
+  }
+  // Large central concourse and connecting passage.
+  cube(scene,"main concourse floor",0,-.12,-43,118,.3,35,mat("#343b3d"));
+  for(const x of [-54,54]) {
+    cube(scene,"concourse outer wall",x,5,-43,.7,10,36,dark);
+    for(let z=-57;z<=-29;z+=7) cube(scene,"concourse column",x*.88,4.8,z,1,9,1,green);
+  }
+  for(const x of [-42,-28,28,42]) {
+    cube(scene,"concourse roof beam",x,9,-43,.35,.4,36,steel);
+  }
+  cube(scene,"main concourse sign",0,7.2,-27,15,2,.2,signMaterial("MOTIHARI JUNCTION","MAIN CONCOURSE  •  WAY OUT"));
+  // Ticket hall, enquiry, waiting halls and food stalls.
+  const buildings=[
+    [-48,-35,13,9,22,"RESERVATION OFFICE"],
+    [48,-35,13,9,22,"RAILWAY ENQUIRY"],
+    [-48,-58,13,8,18,"GENERAL WAITING HALL"],
+    [48,-58,13,8,18,"REFRESHMENT ROOM"]
+  ];
+  for(const [x,z,w,h,d,label] of buildings) {
+    cube(scene,label+" floor",x,.05,z,w,.25,d,concrete);
+    cube(scene,label+" rear wall",x,h/2,z-d/2,w,h,.45,dark);
+    cube(scene,label+" side wall",x-w/2,h/2,z,.45,h,d,green);
+    cube(scene,label+" sign",x,h-.7,z-d/2-.28,w*.72,1.05,.12,signMaterial(label,"CLOSED • NIGHT DUTY"));
+    for(let j=0;j<3;j++) cube(scene,label+" counter",x-w*.28+j*w*.28,1.2,z-d/2+1.2,2.8,2.4,.9,rust);
+  }
+  // Parcel yard, goods shed, signal cabins and railway maintenance area.
+  cube(scene,"parcel yard ground",0,-.13,-207,116,.25,44,mat("#292e30"));
+  cube(scene,"goods shed",55,4,-204,18,8,34,rust);
+  cube(scene,"goods shed roof",55,8.2,-204,20,.5,36,roofMat);
+  cube(scene,"parcel office", -55,3,-202,15,6,22,green);
+  cube(scene,"parcel office sign",-55,6.4,-191,11,1.1,.15,signMaterial("PARCEL OFFICE","LOST PROPERTY"));
+  for(const [x,z] of [[-55,-120],[55,-120],[-55,-224],[55,-224]]) {
+    cube(scene,"signal cabin",x,3.5,z,9,7,10,green);
+    cube(scene,"signal cabin roof",x,7.1,z,10,.35,11,roofMat);
+    cube(scene,"signal cabin sign",x,5.8,z-5.1,7,.9,.12,signMaterial("SIGNAL","RESTRICTED AREA"));
+  }
+  for(const x of [-42,-21,0,21,42]) {
+    cube(scene,"railway yard crate",x,1,-213,3,2,3,rust);
+    cube(scene,"stacked luggage",x+5,.7,-196,2.5,1.4,2.5,mat("#555044"));
+  }
+  // Distant station boundary, trees and railway colony silhouettes.
+  for(const x of [-64,64]) {
+    cube(scene,"outer boundary wall",x,2.2,-135,.6,4.4,190,dark);
+    for(let z=-220;z<-48;z+=13) {
+      const trunk=cube(scene,"yard tree trunk",x+(x<0?4:-4),1.2,z,.55,2.4,.55,rust);
+      const crown=new THREE.Mesh(new THREE.ConeGeometry(2.4,6,7),mat("#17231e)); crown.position.set(trunk.position.x,5,z); scene.add(crown);
+    }
+  }
+  for(const [x,z] of [[-58,-75],[58,-92],[-58,-183],[58,-188]]) {
+    cube(scene,"railway colony building",x,5,z,12,10,16,mat("#303638"));
+    for(let yy=2;yy<9;yy+=3) for(let xx=-3;xx<=3;xx+=3) cube(scene,"colony window",x+xx,yy,z-8.08,.9,1.2,.08,mat("#a28d60"));
+  }
+  // A distant illuminated water tank and a large station clock orient exploration.
+  const tank=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.5,5,16),mat("#3d484b",.45,.55));
+  tank.position.set(54,15,-145); scene.add(tank);
+  cube(scene,"water tank legs",54,7,-145,9,1,9,steel);
+  const distantClock=new THREE.Mesh(new THREE.CylinderGeometry(2,2,.25,32),mat("#c8c0a8"));
+  distantClock.rotation.x=Math.PI/2; distantClock.position.set(-52,8,-70); scene.add(distantClock);
+\n  return { door, silhouette, platformLamps, encounters };
 }
