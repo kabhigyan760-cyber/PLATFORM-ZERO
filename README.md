@@ -25,7 +25,7 @@ The full story is designed as one continuous escape journey divided into **eight
 - Touch: left pad moves; swipe the right side to look; on-screen buttons interact, sprint, crouch, flashlight, inventory and notebook.
 
 ## Development status
-Chapter 1 contains the fuse, locker and station-office investigation. Chapter 2 now has a waiting-room investigation with three distinct passenger traces (ticket, luggage tag and photograph) and a board deduction. Chapters 4–8 now have separate clue records and a final escape interaction. The five-bed life system and respawn flow are implemented; browser and device playtesting remains necessary. Browser build and deployment are being verified.
+Chapter 1 contains the fuse, locker and station-office investigation. Chapter 2 now has a waiting-room investigation with three distinct passenger traces (ticket, luggage tag and photograph) and a board deduction. Chapters 4–8 now have separate clue records and a final escape interaction. The five-bed life system and respawn flow are implemented. Six distinct apparition encounters now occupy separate station zones: trackside, ticket counter, waiting bench, footbridge, parcel yard and concourse hall. Their movement profiles vary (direct pursuit, faster rush, lateral drift and sudden forward appearance). Browser and device playtesting remains necessary; these are prototype AI behaviours, not a finished adaptive enemy system.
 
 ## Tech
 Three.js, JavaScript ES modules, Vite, Web Audio API and localStorage checkpoint saves.
