@@ -239,7 +239,40 @@ export function buildStation(scene) {
     cube(scene,"railway colony building",x,5,z,12,10,16,mat("#303638"));
     for(let yy=2;yy<9;yy+=3) for(let xx=-3;xx<=3;xx+=3) cube(scene,"colony window",x+xx,yy,z-8.08,.9,1.2,.08,mat("#a28d60"));
   }
-  // A distant illuminated water tank and a large station clock orient exploration.
+
+  // Rusted abandoned passenger train in the far yard.
+  const trainBody=mat("#503c32",.96), rustPatch=mat("#874b2f",.98), darkGlass=mat("#111b20",.22,.35), wheelMat=mat("#17191a",.55,.7);
+  const trainX=28, trainZ=-190;
+  cube(scene,"abandoned rusted train underframe",trainX,1.05,trainZ,5.7,1.05,55,mat("#202426",.8,.55));
+  cube(scene,"abandoned rusted train carriage",trainX,3.05,trainZ,5.2,3.5,54,trainBody);
+  cube(scene,"train roof",trainX,4.92,trainZ,5.35,.38,54,mat("#35393a",.8,.3));
+  for(const z of [-215,-205,-195,-185,-175,-165]) {
+    cube(scene,"rust streak on carriage",trainX-2.62,3.2,z,.05,2.1,1.1,rustPatch);
+    cube(scene,"dark train window",trainX-2.75,3.45,z,.06,1.12,1.92,darkGlass);
+    cube(scene,"dark train window opposite",trainX+2.75,3.45,z,.06,1.12,1.92,darkGlass);
+    for(const side of [-1,1]) {
+      const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.32,16),wheelMat);
+      wheel.rotation.z=Math.PI/2;wheel.position.set(trainX+side*2.35,.72,z);scene.add(wheel);
+    }
+    cube(scene,"train rusted step",trainX,1.55,z,5.5,.18,.5,rustPatch);
+  }
+  cube(scene,"train front end",trainX,3.0,-217.4,5.2,3.5,.5,mat("#382c27"));
+  cube(scene,"train number plate",trainX,3.4,-217.72,2.2,.65,.08,signMaterial("S-0","SERVICE WITHDRAWN"));
+  cube(scene,"train coupler",trainX,1.0,-218.2,.8,.45,1.2,wheelMat);
+  // Signal control room dressing and an interactive CRT television.
+  cube(scene,"signal control desk",-52,1.15,-125,7,1.8,2.4,rust);
+  cube(scene,"control room chair",-52,.65,-121,1.1,1.3,1,dark);
+  cube(scene,"control room radio",-54,2.2,-125,1.2,.7,.8,mat("#20282a",.5,.35));
+  cube(scene,"radio dial",-54,2.22,-125.43,.65,.25,.04,brass);
+  cube(scene,"control room file stack",-50,2.15,-125,1.2,.28,.9,mat("#88775d"));
+  cube(scene,"signal tv cabinet",-52,2.55,-127,3.5,2.55,.65,mat("#171b1d",.45,.25));
+  const tvScreenMat=new THREE.MeshStandardMaterial({color:"#071315",emissive:"#102426",emissiveIntensity:.18,roughness:.3,metalness:.25});
+  const tvScreen=cube(scene,"signal control CRT screen",-52,2.65,-127.36,2.9,1.9,.08,tvScreenMat,"signal-tv");
+  tvScreen.userData.clueId="signal-broadcast";
+  cube(scene,"tv power light",-53.2,1.55,-127.42,.16,.12,.05,mat("#7b1f19",.35,.1));
+  cube(scene,"control room wall map",-47.5,3.4,-126,2.5,2.2,.12,signMaterial("SIGNAL GRID","LINE 0 • BLOCKED"));
+  cube(scene,"control room warning board",-57,3.2,-125,2.4,1.5,.12,signMaterial("DO NOT REPLY","UNIDENTIFIED CALLS"));
+\n  // A distant illuminated water tank and a large station clock orient exploration.
   const tank=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.5,5,16),mat("#3d484b",.45,.55));
   tank.position.set(54,15,-145); scene.add(tank);
   cube(scene,"water tank legs",54,7,-145,9,1,9,steel);
