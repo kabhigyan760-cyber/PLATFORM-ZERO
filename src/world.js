@@ -15,7 +15,8 @@ function signMaterial(title, subtitle) {
   const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({map:texture,roughness:.9});
 }
-\nexport function buildStation(scene) {
+
+export function buildStation(scene) {
   const concrete = mat("#343a3d"), dark = mat("#151a1d"), green = mat("#34433d"), rust = mat("#574337"), yellow = mat("#8a7848");
   scene.background = new THREE.Color("#080d13");
   scene.fog = new THREE.FogExp2("#080d13", 0.035);
@@ -59,7 +60,12 @@ function signMaterial(title, subtitle) {
   // A calendar and a notice give the combination clue.
   cube(scene, "railway calendar", -4.4, 2.8, -5.65, 1.1, 0.9, 0.06, mat("#b5aa8c"));
   cube(scene, "railway notice", 0, 2.6, -24.65, 2.6, 1.3, 0.08, mat("#9d947e"));
-  // Station-master desk and the final duty log for Chapter 1.\n  cube(scene, "station master desk", 6.2, 1, -9, 2.4, 1.8, 1.1, rust);\n  const logbook = cube(scene, "station duty log", 6.2, 1.98, -9, 0.7, 0.1, 0.48, mat("#9b8155"), "logbook");\n  cube(scene, "office chair", 6.2, 0.55, -7.5, 0.8, 1.1, 0.8, dark);\n\n  // Distant silhouette, deliberately non-interactive.
+  // Station-master desk and the final duty log for Chapter 1.
+  cube(scene, "station master desk", 6.2, 1, -9, 2.4, 1.8, 1.1, rust);
+  const logbook = cube(scene, "station duty log", 6.2, 1.98, -9, 0.7, 0.1, 0.48, mat("#9b8155"), "logbook");
+  cube(scene, "office chair", 6.2, 0.55, -7.5, 0.8, 1.1, 0.8, dark);
+
+  // Distant silhouette, deliberately non-interactive.
   const silhouette = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 1.8, 4, 8), mat("#050608"));
   silhouette.position.set(-5, 1.3, -29); scene.add(silhouette);
   const eye = new THREE.PointLight("#9c2420", 2, 2); eye.position.set(-5,2.7,-28.5); scene.add(eye);
