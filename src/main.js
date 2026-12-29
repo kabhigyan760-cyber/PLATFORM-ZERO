@@ -72,6 +72,9 @@ function interact() {
   if (type === "fuse") {
     const id = obj.userData.fuseId;
     if (!state.fuses.includes(id)) { state.fuses.push(id); audio.pickup(); state.items.push("Electrical fuse "+id); state.notebook.push("Fuse "+id+" recovered from Platform 1."); obj.visible=false; ui.toast("Fuse collected ("+state.fuses.length+"/3)."); save(); }
+  } else if (type === "calendar") {
+    state.notebook.push("Wall calendar: 12 JULY — NIGHT DUTY. The four digits may matter.");
+    ui.openPanel("Wall calendar","FOUND CLUE","<p>The paper is curled at the edges. One date has been circled in red:</p><blockquote>12 JULY — NIGHT DUTY</blockquote><p>The station clock is frozen at 12:07.</p>");
   } else if (type === "fuseboard") {
     if (state.fuses.length < 3) ui.toast("The board needs three fuses.");
     else if (!state.power) { state.power=true; audio.power(); state.notebook.push("Emergency power restored. A hidden circuit hums below the ticket counter."); ui.toast("Emergency power restored."); updateObjective(); save(); }
@@ -98,7 +101,7 @@ function interact() {
 function nearestPrompt() {
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
   const hits=raycaster.intersectObjects(scene.children,true).filter(h=>h.object.userData.interact && h.distance<3.2);
-  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log"}[hits[0].object.userData.interact]) : "");
+  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",calendar:"Inspect wall calendar",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log"}[hits[0].object.userData.interact]) : "");
 }
 function move(dt) {
   if (!state.started || ui.isOverlayOpen()) return;
