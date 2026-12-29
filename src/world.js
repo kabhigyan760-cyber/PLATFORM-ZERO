@@ -58,7 +58,7 @@ export function buildStation(scene) {
     f.position.set(...p); f.rotation.z = Math.PI/2; f.name = "fuse-"+(i+1); f.userData.interact = "fuse"; f.userData.fuseId = i+1; scene.add(f);
   });
   // A calendar and a notice give the combination clue.
-  cube(scene, "railway calendar", -4.4, 2.8, -5.65, 1.1, 0.9, 0.06, mat("#b5aa8c"));
+  cube(scene, "railway calendar", -4.4, 2.8, -5.65, 1.1, 0.9, 0.06, signMaterial("12 JULY", "NIGHT DUTY"), "calendar");
   cube(scene, "railway notice", 0, 2.6, -24.65, 2.6, 1.3, 0.08, mat("#9d947e"));
   // Station-master desk and the final duty log for Chapter 1.
   cube(scene, "station master desk", 6.2, 1, -9, 2.4, 1.8, 1.1, rust);
