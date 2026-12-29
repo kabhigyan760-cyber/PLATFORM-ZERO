@@ -1,0 +1,132 @@
+import * as THREE from "three";
+import { buildStation } from "./world.js";
+import { UI } from "./ui.js";
+import { loadSave, writeSave } from "./save.js";
+import "./style.css";
+
+const ui = new UI();
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 90);
+camera.position.set(0, 1.7, 5);
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = false;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.querySelector("#app").prepend(renderer.domElement);
+const hemi = new THREE.HemisphereLight("#78818b", "#111316", 1.2); scene.add(hemi);
+const flashlight = new THREE.SpotLight("#e5e8d5", 55, 24, Math.PI/8, 0.45, 1.2);
+flashlight.position.set(0, 1.6, 0); flashlight.target.position.set(0,1.4,-4); camera.add(flashlight, flashlight.target); scene.add(camera);
+const { door } = buildStation(scene);
+
+const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
+const saved = loadSave();
+if (saved) Object.assign(state, saved);
+let yaw = 0, pitch = 0, velocity = new THREE.Vector3(), keys = {}, locked = false, last = performance.now(), toastCooldown = 0;
+const raycaster = new THREE.Raycaster();
+const blockers = [];
+scene.traverse(o => { if (o.isMesh && !o.userData.interact && !["railway calendar","railway notice","fluorescent fixture"].includes(o.name)) blockers.push(o); });
+const clock = new THREE.Clock();
+function save() { writeSave({ ...state, notebook:state.notebook, items:state.items }); ui.toast("Checkpoint saved."); }
+function updateObjective() {
+  const text = !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the main platform gate." : "The staircase beneath the ticket counter is open. Investigate the darkness.";
+  ui.objective(text);
+}
+function start() { state.started = true; ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); save(); }
+document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); location.reload(); };
+document.querySelector("#continue-game").onclick = () => { if (saved) start(); else ui.toast("No checkpoint found. Choose New Game."); };
+document.querySelector("#resume").onclick = () => { ui.pause.classList.add("hidden"); renderer.domElement.requestPointerLock?.(); };
+document.querySelector("#save").onclick = save;
+document.querySelector("#to-menu").onclick = () => { save(); ui.showMenu(); ui.pause.classList.add("hidden"); document.exitPointerLock?.(); };
+document.querySelector("#panel-close").onclick = () => ui.closePanel();
+document.querySelector("#lock-close").onclick = () => ui.closeLock();
+document.querySelector("#lock-submit").onclick = () => {
+  const value = document.querySelector("#lock-code").value;
+  const feedback = document.querySelector("#lock-feedback");
+  if (value === "1207") { state.locker = true; state.key = true; state.items.push("Rusty station key","Kabir photograph","Station map"); state.notebook.push("Locker code: 1207 — the railway calendar reads 12 July."); feedback.textContent = "CLICK. The locker opens."; ui.toast("Rusty key collected."); ui.closeLock(); updateObjective(); save(); }
+  else feedback.textContent = "The mechanism refuses to turn.";
+};
+document.addEventListener("keydown", e => {
+  keys[e.code] = true;
+  if (e.code === "Escape" && state.started) { ui.pause.classList.toggle("hidden"); document.exitPointerLock?.(); }
+  if (e.code === "KeyF") toggleLight();
+  if (e.code === "KeyE") interact();
+  if (e.code === "KeyI") showInventory();
+  if (e.code === "KeyJ") showNotebook();
+});
+document.addEventListener("keyup", e => keys[e.code] = false);
+document.addEventListener("mousemove", e => { if (document.pointerLockElement === renderer.domElement && !ui.isOverlayOpen()) look(e.movementX,e.movementY); });
+renderer.domElement.addEventListener("click", () => { if (state.started && !ui.isOverlayOpen() && !ui.isTouch) renderer.domElement.requestPointerLock?.(); });
+function look(dx,dy) { yaw -= dx*0.0022; pitch -= dy*0.0022; pitch = THREE.MathUtils.clamp(pitch,-1.25,1.25); camera.rotation.set(pitch,yaw,0,"YXZ"); }
+function toggleLight() { state.light = !state.light; flashlight.visible = state.light && state.battery > 0; ui.toast(state.light ? "Flashlight on." : "Flashlight off."); }
+function showInventory() { ui.openPanel("Inventory","COLLECTED OBJECTS",state.items.length ? "<ul>"+state.items.map(x=>"<li>"+x+"</li>").join("")+"</ul>" : "<p>Your inventory is empty.</p>"); }
+function showNotebook() { ui.openPanel("Investigation notebook","RECORDED CLUES","<ul>"+state.notebook.map(x=>"<li>"+x+"</li>").join("")+"</ul>"); }
+function interact() {
+  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+  const hits = raycaster.intersectObjects(scene.children,true).filter(h=>h.object.userData.interact);
+  if (!hits.length || hits[0].distance > 3.2) return;
+  const obj = hits[0].object, type = obj.userData.interact;
+  if (type === "fuse") {
+    const id = obj.userData.fuseId;
+    if (!state.fuses.includes(id)) { state.fuses.push(id); state.items.push("Electrical fuse "+id); state.notebook.push("Fuse "+id+" recovered from Platform 1."); obj.visible=false; ui.toast("Fuse collected ("+state.fuses.length+"/3)."); save(); }
+  } else if (type === "fuseboard") {
+    if (state.fuses.length < 3) ui.toast("The board needs three fuses.");
+    else if (!state.power) { state.power=true; state.notebook.push("Emergency power restored. A hidden circuit hums below the ticket counter."); ui.toast("Emergency power restored."); updateObjective(); save(); }
+    else ui.toast("The emergency board is already active.");
+  } else if (type === "locker") {
+    if (!state.power) ui.toast("The locker keypad has no power.");
+    else if (!state.locker) ui.openLock();
+    else ui.toast("The locker is empty.");
+  } else if (type === "office-door") {
+    if (!state.key) ui.toast("Locked. Find the rusty key in the station locker.");
+    else { door.rotation.y = Math.PI/2; ui.toast("The office door opens. A cold draft rises from below."); state.unlocked=true; updateObjective(); save(); }
+  }
+}
+function nearestPrompt() {
+  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+  const hits=raycaster.intersectObjects(scene.children,true).filter(h=>h.object.userData.interact && h.distance<3.2);
+  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door"}[hits[0].object.userData.interact]) : "");
+}
+function move(dt) {
+  if (!state.started || ui.isOverlayOpen()) return;
+  const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const dir = new THREE.Vector3();
+  if (keys.KeyW || touchMove.y < -0.15) dir.add(forward);
+  if (keys.KeyS || touchMove.y > 0.15) dir.sub(forward);
+  if (keys.KeyD || touchMove.x > 0.15) dir.add(right);
+  if (keys.KeyA || touchMove.x < -0.15) dir.sub(right);
+  dir.normalize();
+  const speed = keys.ShiftLeft || touchSprint ? 5.1 : keys.KeyC || touchCrouch ? 1.6 : 3.1;
+  const next = camera.position.clone().addScaledVector(dir,speed*dt);
+  next.x = THREE.MathUtils.clamp(next.x,-7.8,7.8); next.z = THREE.MathUtils.clamp(next.z,-36,7);
+  // Keep player outside the solid ticket counter and office wall.
+  if (!(next.x < -2.1 && next.x > -7 && next.z < -4.1 && next.z > -6.1)) camera.position.x=next.x;
+  else camera.position.x = next.x;
+  camera.position.z=next.z;
+  camera.position.y=keys.KeyC || touchCrouch ? 1.05 : 1.7;
+}
+let touchMove={x:0,y:0}, touchSprint=false, touchCrouch=false;
+const pad=document.querySelector("#move-pad");
+pad.addEventListener("pointerdown",e=>pad.setPointerCapture(e.pointerId));
+pad.addEventListener("pointermove",e=>{if(e.buttons){const r=pad.getBoundingClientRect();touchMove={x:THREE.MathUtils.clamp((e.clientX-r.left-r.width/2)/(r.width/2),-1,1),y:THREE.MathUtils.clamp((e.clientY-r.top-r.height/2)/(r.height/2),-1,1)};}});
+pad.addEventListener("pointerup",()=>touchMove={x:0,y:0});
+document.querySelector("#look-zone").addEventListener("pointerdown",e=>{e.currentTarget.dataset.x=e.clientX;e.currentTarget.dataset.y=e.clientY;e.currentTarget.setPointerCapture(e.pointerId);});
+document.querySelector("#look-zone").addEventListener("pointermove",e=>{if(e.buttons){const el=e.currentTarget,dx=e.clientX-Number(el.dataset.x),dy=e.clientY-Number(el.dataset.y);look(dx,dy);el.dataset.x=e.clientX;el.dataset.y=e.clientY;}});
+document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{const a=b.dataset.action;if(a==="interact")interact();if(a==="flashlight")toggleLight();if(a==="sprint")touchSprint=!touchSprint;if(a==="crouch")touchCrouch=!touchCrouch;if(a==="inventory")showInventory();if(a==="notebook")showNotebook();if(a==="pause")ui.pause.classList.remove("hidden");}));
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt=Math.min((now-last)/1000,0.05); last=now;
+  if(state.started) {
+    move(dt);
+    flashlight.position.copy(camera.position);
+    flashlight.target.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw)*5,Math.sin(pitch)*5,-Math.cos(yaw)*5));
+    if(state.light && state.battery>0) { state.battery=Math.max(0,state.battery-dt*0.22); flashlight.visible=true; } else flashlight.visible=false;
+    ui.battery(state.battery); ui.setBatteryLow(); nearestPrompt();
+    if(Math.floor(now/1000)%12===0 && now-toastCooldown>11000) { toastCooldown=now; if(state.power) ui.toast("Attention please…"); }
+  }
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+updateObjective();
