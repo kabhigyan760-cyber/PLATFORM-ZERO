@@ -24,7 +24,7 @@ silhouette.visible = false;
 encounters.forEach(item => { item.actor.visible = false; });
 
 const settings = { mode:localStorage.getItem("platform-zero-mode")||"normal", quality:localStorage.getItem("platform-zero-quality")||"high", sensitivity:Number(localStorage.getItem("platform-zero-sensitivity")||16), subtitles:localStorage.getItem("platform-zero-subtitles")!=="false", vibration:localStorage.getItem("platform-zero-vibration")!=="false" };
-const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], chapter2Complete:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
+const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], chapter2Complete:false, tvClueHeard:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 const saved = loadSave();
 if (saved) Object.assign(state, saved);
 for (const id of state.fuses) { const fuse = scene.getObjectByName("fuse-"+id); if (fuse) fuse.visible=false; }
@@ -41,7 +41,7 @@ const clock = new THREE.Clock();
 function save() { writeSave({ ...state, notebook:state.notebook, items:state.items }); ui.toast("Checkpoint saved."); }
 function updateObjective() {
   document.querySelector("#chapter-label").textContent = state.chapter >= 2 ? "CLUE 2 / 8 — THE SILENT WAITING ROOM" : "CLUE 1 / 8 — THE LAST TRAIN";
-  const text = state.chapter >= 2 ? (state.chapter2Complete ? "Clue 2 complete — the signal room is the next destination." : state.chapter2Clues.length < 3 ? "Search the waiting room for three passenger traces ("+state.chapter2Clues.length+"/3)." : "Inspect the unclaimed-property board and identify the missing passenger.") : state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
+  const text = state.chapter >= 2 ? (state.chapter2Complete ? (state.tvClueHeard ? "Clue 3 recorded — the dead broadcast mentioned Platform Zero and the signal block." : "Clue 3 / 8 — reach the signal control room and play the CRT television.") : state.chapter2Clues.length < 3 ? "Search the waiting room for three passenger traces ("+state.chapter2Clues.length+"/3)." : "Inspect the unclaimed-property board and identify the missing passenger.") : state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
   ui.objective(text);
 }
 function applyGraphics() {
@@ -79,7 +79,7 @@ function say(line, duration=4200) {
   box._timer=setTimeout(()=>box.classList.add("hidden"),duration);
 }
 function start() { state.started = true; applyGraphics(); enterLandscape(); audio.start(); ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); if (!state.introSeen) { state.introSeen=true; say("Abhi: Yeh Motihari Junction hi hai… lekin itni raat ko yahan koi kaise ho sakta hai?",6500); ui.openPanel("The Last Train","CHAPTER 1 — PROLOGUE","<p>12:07 AM. The last train was supposed to pass through Motihari Junction.</p><p>You woke on a cold platform with no memory of arriving. The station clock is frozen. The ticket windows are shut. Somewhere beyond the tracks, a public-address speaker clicks on.</p><blockquote>“Attention, passengers. The last service is delayed. Please remain on the platform.”</blockquote><p>Find the first clue hidden in the station. Motihari Junction is familiar, but tonight its platforms do not obey the rules you know. Do not follow any voice that calls you by name.</p>"); } save(); }
-document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,introSeen:false,notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); start(); };
+document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,introSeen:false,notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); start(); };
 document.querySelector("#continue-game").onclick = () => { if (saved) start(); else ui.toast("No checkpoint found. Choose New Game."); };
 document.querySelector("#resume").onclick = () => { ui.pause.classList.add("hidden"); renderer.domElement.requestPointerLock?.(); };
 document.querySelector("#save").onclick = save;
@@ -135,6 +135,26 @@ function interact() {
   } else if (type === "office-door") {
     if (!state.key) ui.toast("Locked. Find the rusty key in the station locker.");
     else { door.visible = false; ui.toast("The station office door swings inward."); state.unlocked=true; state.notebook.push("The station-master office is open. A duty log lies on the desk."); updateObjective(); save(); }
+  } else if (type === "signal-tv") {
+    if (state.chapter < 3) { ui.toast("The television has no signal. The signal room clue is not active yet."); return; }
+    if (state.tvClueHeard) { ui.toast("The CRT is dead again. Only a faint electrical hum remains."); return; }
+    state.tvClueHeard=true;
+    const screen=obj.material;
+    screen.emissive.set("#3a7772");screen.emissiveIntensity=1.5;
+    audio.tvBroadcast();
+    say("TV: …platform zero… signal block… 12:07… do not let the train depart…",8500);
+    state.notebook.push("Signal-room television: a broken broadcast repeated Platform Zero, signal block and 12:07. The screen went black immediately after.");
+    state.items.push("Recorded signal-room broadcast");
+    ui.toast("A broken railway broadcast crackles through the CRT.");
+    save();
+    setTimeout(()=>{screen.emissive.set("#102426");screen.emissiveIntensity=.18;audio.tvOff();say("Abhi: TV apne aap band ho gaya… par signal block ka matlab kya hai?",5200);},7200);
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const spoken=new SpeechSynthesisUtterance("Attention. Platform zero. Signal block twelve zero seven. Do not let the train depart.");
+      spoken.rate=.78;spoken.pitch=.62;spoken.volume=.72;
+      window.speechSynthesis.speak(spoken);
+      setTimeout(()=>window.speechSynthesis.cancel(),6500);
+    }
   } else if (type === "clue2-item") {
     if (state.chapter < 2) { ui.toast("This clue is not part of the current investigation."); return; }
     const id=obj.userData.clueId;
@@ -149,9 +169,9 @@ function interact() {
     if (state.chapter2Clues.length < 3) ui.toast("Three passenger traces are needed. Keep searching.");
     else if (state.chapter2Complete) ui.toast("The passenger record is already complete.");
     else {
-      state.chapter2Complete=true; state.notebook.push("Waiting-room clue solved: the missing passenger was listed for Coach S-0, seat 07. The initials K.R. match the photograph.");
+      state.chapter2Complete=true; state.chapter=3; state.notebook.push("Waiting-room clue solved: the missing passenger was listed for Coach S-0, seat 07. The initials K.R. match the photograph.");
       audio.announcement(); updateObjective(); save();
-      ui.openPanel("The Silent Waiting Room","CLUE 2 — COMPLETE","<p>The three traces fit together: a torn ticket, an unclaimed luggage tag and a damaged photograph.</p><blockquote>COACH S-0 • SEAT 07 • K.R.</blockquote><p>The board clicks by itself. A new destination appears beneath the old timetable: SIGNAL ROOM.</p><p class='feedback'>CLUE 2 COMPLETE</p><p class='muted'>The next clue is now active.</p>");
+      ui.openPanel("The Silent Waiting Room","CLUE 2 — COMPLETE","<p>The three traces fit together: a torn ticket, an unclaimed luggage tag and a damaged photograph.</p><blockquote>COACH S-0 • SEAT 07 • K.R.</blockquote><p>The board clicks by itself. A new destination appears beneath the old timetable: SIGNAL ROOM. The signal control room television is now powered by an unknown source.</p><p class='feedback'>CLUE 2 COMPLETE</p><p class='muted'>The next clue is now active.</p>");
     }
   } else if (type === "logbook") {
     if (!state.unlocked) ui.toast("The office is locked.");
@@ -170,7 +190,7 @@ document.querySelector("#portrait-warning").classList.toggle("hidden",innerWidth
 function nearestPrompt() {
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
   const hits=raycaster.intersectObjects(scene.children,true).filter(h=>h.object.userData.interact && h.distance<3.2);
-  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",calendar:"Inspect wall calendar",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log","clue2-item":"Inspect passenger trace","clue2-board":"Inspect unclaimed-property board"}[hits[0].object.userData.interact]) : "");
+  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",calendar:"Inspect wall calendar",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log","clue2-item":"Inspect passenger trace","clue2-board":"Inspect unclaimed-property board","signal-tv":"Play signal-room television"}[hits[0].object.userData.interact]) : "");
 }
 function move(dt) {
   if (!state.started || ui.isOverlayOpen()) return;
