@@ -25,7 +25,7 @@ The full story is designed as one continuous escape journey divided into **eight
 - Touch: left pad moves; swipe the right side to look; on-screen buttons interact, sprint, crouch, flashlight, inventory and notebook.
 
 ## Development status
-Chapter 1 is being expanded. The eight-chapter outline and final train escape are the intended design; they are not all playable yet. Browser build and deployment still require verification.
+Chapter 1 contains the fuse, locker and station-office investigation. Chapter 2 now has a waiting-room investigation with three distinct passenger traces (ticket, luggage tag and photograph) and a board deduction. Chapters 3–8 and the final train-top escape are still planned, not playable yet. Browser build and deployment are being verified.
 
 ## Tech
 Three.js, JavaScript ES modules, Vite, Web Audio API and localStorage checkpoint saves.
