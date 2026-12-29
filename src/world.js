@@ -281,5 +281,25 @@ export function buildStation(scene) {
   const distantClock=new THREE.Mesh(new THREE.CylinderGeometry(2,2,.25,32),mat("#c8c0a8"));
   distantClock.rotation.x=Math.PI/2; distantClock.position.set(-52,8,-70); scene.add(distantClock);
 
-  return { door, silhouette, platformLamps, encounters };
+  // Five-bed respawn dormitory: a hidden staff room beyond the parcel yard.
+  const dormX=0, dormZ=-232, dormWall=mat("#202729"), bedFrame=mat("#34383a",.55,.55), blanket=mat("#45494a"), pillow=mat("#9b9481");
+  cube(scene,"five bed dormitory floor",dormX,.02,dormZ,22,.25,15,concrete);
+  cube(scene,"dormitory rear wall",dormX,2.5,dormZ-7.5,22,5,.45,dormWall);
+  cube(scene,"dormitory left wall",dormX-11,2.5,dormZ,.45,5,15,dormWall);
+  cube(scene,"dormitory right wall",dormX+11,2.5,dormZ,.45,5,15,dormWall);
+  cube(scene,"dormitory front wall",dormX,2.5,dormZ+7.5,22,5,.45,dormWall);
+  cube(scene,"dormitory ceiling",dormX,5.05,dormZ,22,.2,15,roofMat);
+  cube(scene,"dormitory sign",dormX,4.25,dormZ+7.22,8,1,.12,signMaterial("RAILWAY STAFF","REST ROOM"));
+  const bedSpawnPoints=[];
+  for(let i=0;i<5;i++){
+    const x=dormX-8+i*4;
+    cube(scene,"dorm bed "+(i+1)+" frame",x,.45,dormZ-1,3.2,.35,5.2,bedFrame);
+    cube(scene,"dorm bed "+(i+1)+" mattress",x,.72,dormZ-1,3.05,.25,5.0,blanket);
+    cube(scene,"dorm bed "+(i+1)+" pillow",x,.9,dormZ+1,2.1,.22,5.0,pillow);
+    cube(scene,"dorm bed "+(i+1)+" headboard",x,1.25,dormZ-3.45,3.2,1.25,.18,bedFrame);
+    bedSpawnPoints.push([x,1.7,dormZ+3.6]);
+  }
+  const dormLamp=new THREE.PointLight("#b7a27c",3.2,15,2);dormLamp.position.set(0,4.2,dormZ);scene.add(dormLamp);
+
+  return { door, silhouette, platformLamps, encounters, bedSpawnPoints };
 }
