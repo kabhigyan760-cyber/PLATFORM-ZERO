@@ -216,7 +216,7 @@ function animate(now) {
     }
     if(Math.floor(now/1000)%12===0 && now-toastCooldown>11000) { toastCooldown=now; if(state.power) ui.toast("Attention please…"); }
   }
-  if(now<fearUntil){const t=(fearUntil-now)/1000;camera.rotation.z=Math.sin(now*.045)*fearPower*t;camera.rotation.x += Math.sin(now*.031)*fearPower*.45;} else camera.rotation.z=0;
+  if(now<fearUntil){const t=(fearUntil-now)/1000;camera.rotation.set(pitch+Math.sin(now*.031)*fearPower*.45,yaw,Math.sin(now*.045)*fearPower*t,"YXZ");} else camera.rotation.z=0;
   renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
