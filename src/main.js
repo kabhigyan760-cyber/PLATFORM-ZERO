@@ -141,6 +141,12 @@ document.querySelector("#continue-game").onclick = () => {
   if(!Array.isArray(state.encounters))state.encounters=[];
   if(!Array.isArray(state.items))state.items=[];
   if(!Array.isArray(state.notebook))state.notebook=[];
+  if(!Array.isArray(state.storyClues))state.storyClues=[];
+  if(!Array.isArray(state.puzzleSteps))state.puzzleSteps=[];
+  if(!Array.isArray(state.chapter2Clues))state.chapter2Clues=[];
+  if(!Array.isArray(state.encounters))state.encounters=[];
+  if(!Array.isArray(state.items))state.items=[];
+  if(!Number.isFinite(state.escapeElapsed))state.escapeElapsed=0;
   if(!state.day)state.day=1;
   if(!state.clueLayout)state.clueLayout=makeClueLayout();
   applyClueLayout();syncProgressVisibility();
