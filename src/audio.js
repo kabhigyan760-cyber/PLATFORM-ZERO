@@ -26,5 +26,15 @@ export class AudioDirector {
     setTimeout(()=>this.tone(260,.45,"sine",.08),1850);
   }
   tvOff(){this.tone(72,.55,"square",.13);setTimeout(()=>this.tone(28,.9,"sine",.08),120);}
+  investigation(kind){
+    const patterns={
+      metal:[[96,.16,"metallic"],[68,.24,"square"]],
+      relay:[[180,.1,"square"],[360,.12,"triangle"],[120,.2,"sine"]],
+      speaker:[[520,.22,"sine"],[410,.3,"sine"],[250,.4,"triangle"]],
+      reel:[[74,.22,"sawtooth"],[148,.18,"square"],[296,.28,"triangle"]]
+    };
+    const sequence=patterns[kind]||patterns.metal;
+    sequence.forEach(([freq,duration,wave],i)=>setTimeout(()=>this.tone(freq,duration,wave==="metallic"?"triangle":wave,.09),i*145));
+  }
   announcement(){this.tone(440,.12,"sine",.08);setTimeout(()=>this.tone(330,.18,"sine",.07),180);}
 }
