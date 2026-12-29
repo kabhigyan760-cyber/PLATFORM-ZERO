@@ -24,7 +24,7 @@ silhouette.visible = false;
 encounters.forEach(item => { item.actor.visible = false; });
 
 const settings = { mode:localStorage.getItem("platform-zero-mode")||"normal", quality:localStorage.getItem("platform-zero-quality")||"high", sensitivity:Number(localStorage.getItem("platform-zero-sensitivity")||16), subtitles:localStorage.getItem("platform-zero-subtitles")!=="false", vibration:localStorage.getItem("platform-zero-vibration")!=="false" };
-const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], chapter2Complete:false, tvClueHeard:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
+const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], chapter2Complete:false, tvClueHeard:false, signalMapRead:false, trainPlateRead:false, chapter3Complete:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 const saved = loadSave();
 if (saved) Object.assign(state, saved);
 
@@ -66,8 +66,8 @@ scene.traverse(o => { if (o.isMesh && !o.userData.interact && !["railway calenda
 const clock = new THREE.Clock();
 function save() { writeSave({ ...state, notebook:state.notebook, items:state.items }); ui.toast("Checkpoint saved."); }
 function updateObjective() {
-  document.querySelector("#chapter-label").textContent = state.chapter >= 3 ? "CLUE 3 / 8 — THE SIGNAL ROOM" : state.chapter >= 2 ? "CLUE 2 / 8 — THE SILENT WAITING ROOM" : "CLUE 1 / 8 — THE LAST TRAIN";
-  const text = state.chapter >= 3 ? (state.tvClueHeard ? "Signal-room broadcast recorded — investigate the signal block and the abandoned train." : "Play the CRT television in the signal control room to reveal the third clue.") : state.chapter >= 2 ? (state.chapter2Complete ? "Chapter 2 complete — proceed to the signal control room." : state.chapter2Clues.length < 3 ? "Search the waiting room for three passenger traces ("+state.chapter2Clues.length+"/3)." : "Inspect the unclaimed-property board and identify the missing passenger.") : state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
+  document.querySelector("#chapter-label").textContent = state.chapter >= 4 ? "CLUE 4 / 8 — THE COACH WITHOUT A NUMBER" : state.chapter >= 3 ? "CLUE 3 / 8 — THE SIGNAL ROOM" : state.chapter >= 2 ? "CLUE 2 / 8 — THE SILENT WAITING ROOM" : "CLUE 1 / 8 — THE LAST TRAIN";
+  const text = state.chapter >= 3 ? (state.chapter3Complete ? "Clue 3 complete — the S-0 carriage is connected to the blocked Line 0. Search for the next record." : state.tvClueHeard ? (state.signalMapRead ? "Signal grid points to the abandoned S-0 carriage. Inspect its number plate." : "Inspect the signal grid map in the control room.") : "Play the CRT television in the signal control room to reveal the third clue.") : state.chapter >= 2 ? (state.chapter2Complete ? "Chapter 2 complete — proceed to the signal control room." : state.chapter2Clues.length < 3 ? "Search the waiting room for three passenger traces ("+state.chapter2Clues.length+"/3)." : "Inspect the unclaimed-property board and identify the missing passenger.") : state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
   ui.objective(text);
 }
 function applyGraphics() {
@@ -105,7 +105,7 @@ function say(line, duration=4200) {
   box._timer=setTimeout(()=>box.classList.add("hidden"),duration);
 }
 function start() { state.started = true; applyGraphics(); enterLandscape(); audio.start(); ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); if (!state.introSeen) { state.introSeen=true; say("Abhi: Yeh Motihari Junction hi hai… lekin itni raat ko yahan koi kaise ho sakta hai?",6500); ui.openPanel("The Last Train","CHAPTER 1 — PROLOGUE","<p>12:07 AM. The last train was supposed to pass through Motihari Junction.</p><p>You woke on a cold platform with no memory of arriving. The station clock is frozen. The ticket windows are shut. Somewhere beyond the tracks, a public-address speaker clicks on.</p><blockquote>“Attention, passengers. The last service is delayed. Please remain on the platform.”</blockquote><p>Find the first clue hidden in the station. Motihari Junction is familiar, but tonight its platforms do not obey the rules you know. Do not follow any voice that calls you by name.</p>"); } save(); }
-document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,introSeen:false,clueLayout:makeClueLayout(),notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); applyClueLayout(); start(); };
+document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],chapter2Clues:[],chapter2Complete:false,tvClueHeard:false,signalMapRead:false,trainPlateRead:false,chapter3Complete:false,introSeen:false,clueLayout:makeClueLayout(),notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); applyClueLayout(); start(); };
 document.querySelector("#continue-game").onclick = () => { if (saved) start(); else ui.toast("No checkpoint found. Choose New Game."); };
 document.querySelector("#resume").onclick = () => { ui.pause.classList.add("hidden"); renderer.domElement.requestPointerLock?.(); };
 document.querySelector("#save").onclick = save;
@@ -181,6 +181,25 @@ function interact() {
       window.speechSynthesis.speak(spoken);
       setTimeout(()=>window.speechSynthesis.cancel(),6500);
     }
+  } else if (type === "signal-map") {
+    if (state.chapter < 3 || !state.tvClueHeard) { ui.toast("The signal grid is meaningless until the broadcast is recorded."); return; }
+    if (!state.signalMapRead) {
+      state.signalMapRead=true;
+      state.notebook.push("Signal grid: Line 0 is marked BLOCKED. A hand-drawn route points to the withdrawn S-0 carriage in the far parcel yard.");
+      say("Abhi: Line zero… yeh route us purani train tak ja raha hai.");
+      ui.openPanel("Signal Grid","CLUE 3 — SIGNAL TRACE","<p>The dusty board shows a route marked <b>LINE 0 — BLOCKED</b>. A red pencil line ends at the withdrawn S-0 carriage in the far yard.</p><p class='feedback'>NEXT: INSPECT THE S-0 CARRIAGE</p>");
+      updateObjective(); save();
+    } else ui.toast("The red route ends at the withdrawn S-0 carriage.");
+  } else if (type === "train-plate") {
+    if (state.chapter < 3 || !state.signalMapRead) { ui.toast("The carriage plate means nothing until you trace the signal grid."); return; }
+    if (!state.chapter3Complete) {
+      state.trainPlateRead=true; state.chapter3Complete=true; state.chapter=4;
+      state.notebook.push("Clue 3 solved: the S-0 carriage was withdrawn from service but remains tied to the impossible Line 0 signal.");
+      state.items.push("S-0 carriage identification");
+      audio.announcement(); say("Abhi: Yeh train service se hata di gayi thi… phir signal kisne bheja?",6500);
+      ui.openPanel("The Coach Without a Number","CLUE 3 — COMPLETE","<p>The S-0 plate matches the impossible signal route. The carriage should not exist on any active railway record.</p><blockquote>LINE 0 — BLOCKED / COACH S-0 — WITHDRAWN</blockquote><p>Inside the carriage, something knocks three times. The next investigation begins.</p><p class='feedback'>CLUE 3 COMPLETE</p>");
+      updateObjective(); save();
+    } else ui.toast("The S-0 carriage record is already solved.");
   } else if (type === "clue2-item") {
     if (state.chapter < 2) { ui.toast("This clue is not part of the current investigation."); return; }
     const id=obj.userData.clueId;
@@ -216,7 +235,7 @@ document.querySelector("#portrait-warning").classList.toggle("hidden",innerWidth
 function nearestPrompt() {
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
   const hits=raycaster.intersectObjects(scene.children,true).filter(h=>h.object.userData.interact && h.distance<3.2);
-  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",calendar:"Inspect wall calendar",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log","clue2-item":"Inspect passenger trace","clue2-board":"Inspect unclaimed-property board","signal-tv":"Play signal-room television"}[hits[0].object.userData.interact]) : "");
+  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",calendar:"Inspect wall calendar",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log","clue2-item":"Inspect passenger trace","clue2-board":"Inspect unclaimed-property board","signal-tv":"Play signal-room television","signal-map":"Inspect signal grid map","train-plate":"Inspect S-0 carriage plate"}[hits[0].object.userData.interact]) : "");
 }
 function move(dt) {
   if (!state.started || ui.isOverlayOpen()) return;
