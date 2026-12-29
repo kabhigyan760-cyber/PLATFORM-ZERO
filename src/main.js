@@ -46,7 +46,7 @@ function updateObjective() {
 }
 function applyGraphics() {
   const ratios={low:0.75,medium:1,high:Math.min(devicePixelRatio,1.6)};
-  renderer.setPixelRatio(ratios[settings.quality]||1); renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(ratios[settings.quality]||1); renderer.shadowMap.enabled=settings.quality==="high"; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.setSize(innerWidth,innerHeight);
   scene.traverse(o=>{if(o.isLight && o.type==="PointLight") o.intensity *= settings.quality==="low"?.85:1;});
 }
 function enterLandscape() {
@@ -195,7 +195,7 @@ function animate(now) {
       for (const event of encounters) {
         if (state.encounters.includes(event.id) || event.actor.visible) continue;
         const dx=p.x-event.position[0], dz=p.z-event.position[1];
-        if (Math.hypot(dx,dz) < 6.5) {
+        if (Math.hypot(dx,dz) < (settings.mode==="hard"?8.2:settings.mode==="medium"?7.3:6.5)) {
           state.encounters.push(event.id);
           event.actor.visible=true;
           event.actor.position.x += event.shift[0];
