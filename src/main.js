@@ -10,7 +10,7 @@ const audio = new AudioDirector();
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 420);
 camera.position.set(0, 1.7, 5);
-const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
@@ -23,7 +23,7 @@ const { door, silhouette, platformLamps, encounters } = buildStation(scene);
 silhouette.visible = false;
 encounters.forEach(item => { item.actor.visible = false; });
 
-const settings = { mode:localStorage.getItem("platform-zero-mode")||"normal", quality:localStorage.getItem("platform-zero-quality")||"medium", sensitivity:Number(localStorage.getItem("platform-zero-sensitivity")||11), subtitles:localStorage.getItem("platform-zero-subtitles")!=="false", vibration:localStorage.getItem("platform-zero-vibration")!=="false" };
+const settings = { mode:localStorage.getItem("platform-zero-mode")||"normal", quality:localStorage.getItem("platform-zero-quality")||"high", sensitivity:Number(localStorage.getItem("platform-zero-sensitivity")||16), subtitles:localStorage.getItem("platform-zero-subtitles")!=="false", vibration:localStorage.getItem("platform-zero-vibration")!=="false" };
 const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], chapter2Clues:[], chapter2Complete:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 const saved = loadSave();
 if (saved) Object.assign(state, saved);
@@ -45,13 +45,30 @@ function updateObjective() {
   ui.objective(text);
 }
 function applyGraphics() {
-  const ratios={low:0.75,medium:1,high:Math.min(devicePixelRatio,1.6)};
-  renderer.setPixelRatio(ratios[settings.quality]||1); renderer.shadowMap.enabled=settings.quality==="high"; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.setSize(innerWidth,innerHeight);
-  scene.traverse(o=>{if(o.isLight && o.type==="PointLight") o.intensity *= settings.quality==="low"?.85:1;});
+  const profile={
+    low:{ratio:Math.min(devicePixelRatio,.85),anisotropy:1,shadows:false},
+    medium:{ratio:Math.min(devicePixelRatio,1.25),anisotropy:4,shadows:false},
+    high:{ratio:Math.min(devicePixelRatio,2),anisotropy:renderer.capabilities.getMaxAnisotropy(),shadows:true}
+  }[settings.quality] || {ratio:Math.min(devicePixelRatio,2),anisotropy:renderer.capabilities.getMaxAnisotropy(),shadows:true};
+  renderer.setPixelRatio(profile.ratio);
+  renderer.shadowMap.enabled=profile.shadows;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.12;
+  scene.traverse(o=>{
+    const materials=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+    for(const material of materials){
+      for(const key of ["map","emissiveMap","roughnessMap","metalnessMap","normalMap","aoMap"]){
+        const texture=material[key];
+        if(texture){texture.anisotropy=profile.anisotropy;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=settings.quality!=="low";texture.needsUpdate=true;}
+      }
+    }
+  });
+  renderer.setSize(innerWidth,innerHeight);
 }
 function enterLandscape() {
   const root=document.documentElement;
-  if(root.requestFullscreen) root.requestFullscreen().then(()=>screen.orientation?.lock?.("landscape").catch(()=>{})).catch(()=>{});
+  if(root.requestFullscreen) root.requestFullscreen().then(()=>screen.orientation?.lock?.("landscape")?.catch(()=>{})).catch(()=>{});
   else screen.orientation?.lock?.("landscape").catch(()=>{});
 }
 function say(line, duration=4200) {
@@ -73,7 +90,7 @@ document.querySelector("#settings-close").onclick=()=>document.querySelector("#s
 document.querySelector("#settings-save").onclick=()=>{settings.quality=document.querySelector("#graphics-quality").value;settings.sensitivity=Number(document.querySelector("#look-sensitivity").value);settings.subtitles=document.querySelector("#show-subtitles").checked;settings.vibration=document.querySelector("#vibration").checked;Object.entries({mode:settings.mode,quality:settings.quality,sensitivity:settings.sensitivity,subtitles:settings.subtitles,vibration:settings.vibration}).forEach(([k,v])=>localStorage.setItem("platform-zero-"+k,v));applyGraphics();document.querySelector("#settings-panel").classList.add("hidden");ui.toast("Settings saved.");};
 const modeText={normal:"Balanced exploration and atmospheric scares.",medium:"More frequent encounters, stronger tension and harder exploration.",hard:"Unpredictable scares, limited flashlight power and the toughest experience."};
 document.querySelectorAll("[data-mode]").forEach(b=>{b.classList.toggle("active",b.dataset.mode===settings.mode);b.onclick=()=>{settings.mode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));document.querySelector("#mode-description").textContent=modeText[settings.mode];localStorage.setItem("platform-zero-mode",settings.mode);};});
-document.querySelector("#graphics-quality").value=settings.quality;document.querySelector("#look-sensitivity").value=settings.sensitivity;document.querySelector("#show-subtitles").checked=settings.subtitles;document.querySelector("#vibration").checked=settings.vibration;document.querySelector("#mode-description").textContent=modeText[settings.mode]||modeText.normal;
+document.querySelector("#graphics-quality").value=settings.quality;document.querySelector("#look-sensitivity").value=settings.sensitivity;document.querySelector("#sensitivity-value").value=settings.sensitivity;document.querySelector("#look-sensitivity").addEventListener("input",e=>document.querySelector("#sensitivity-value").value=e.target.value);document.querySelector("#show-subtitles").checked=settings.subtitles;document.querySelector("#vibration").checked=settings.vibration;document.querySelector("#mode-description").textContent=modeText[settings.mode]||modeText.normal;
 document.querySelector("#lock-close").onclick = () => ui.closeLock();
 document.querySelector("#lock-submit").onclick = () => {
   const value = document.querySelector("#lock-code").value;
@@ -92,7 +109,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("keyup", e => keys[e.code] = false);
 document.addEventListener("mousemove", e => { if (document.pointerLockElement === renderer.domElement && !ui.isOverlayOpen()) look(e.movementX,e.movementY); });
 renderer.domElement.addEventListener("click", () => { if (state.started && !ui.isOverlayOpen() && !ui.isTouch) renderer.domElement.requestPointerLock?.(); });
-function look(dx,dy) { yaw -= dx*(settings.sensitivity/5000); pitch -= dy*(settings.sensitivity/5000); pitch = THREE.MathUtils.clamp(pitch,-1.25,1.25); camera.rotation.set(pitch,yaw,0,"YXZ"); }
+function look(dx,dy) { yaw -= dx*(settings.sensitivity/2600); pitch -= dy*(settings.sensitivity/2600); pitch = THREE.MathUtils.clamp(pitch,-1.25,1.25); camera.rotation.set(pitch,yaw,0,"YXZ"); }
 function toggleLight() { state.light = !state.light; flashlight.visible = state.light && state.battery > 0; ui.toast(state.light ? "Flashlight on." : "Flashlight off."); }
 function showInventory() { ui.openPanel("Inventory","COLLECTED OBJECTS",state.items.length ? "<ul>"+state.items.map(x=>"<li>"+x+"</li>").join("")+"</ul>" : "<p>Your inventory is empty.</p>"); }
 function showNotebook() { ui.openPanel("Investigation notebook","RECORDED CLUES","<ul>"+state.notebook.map(x=>"<li>"+x+"</li>").join("")+"</ul>"); }
