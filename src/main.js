@@ -61,6 +61,7 @@ if (state.seenFigure) silhouette.visible=true;
 if (Array.isArray(state.encounters)) state.encounters.forEach(id => { const item=encounters.find(entry=>entry.id===id); if(item) item.actor.visible=false; });
 if (state.power) platformLamps.forEach(lamp => { lamp.intensity=34; lamp.distance=13; });
 scene.traverse(o=>{if(o.userData.interact==="story-clue")o.visible=state.chapter>=o.userData.storyChapter&&!state.storyClues.includes(o.userData.storyId);if(o.userData.interact==="final-escape")o.visible=state.chapter>=8&&!state.completed;
+    if(o.userData.interact==="story-step")o.visible=o.userData.storyChapter===state.chapter&&!state.puzzleSteps.includes(o.userData.stepId);
     if(o.userData.interact==="story-step")o.visible=o.userData.storyChapter===state.chapter&&!state.puzzleSteps.includes(o.userData.stepId);});
 scene.traverse(o => { if (o.name.startsWith("chapter2-") || o.name==="passenger-board-header") o.visible = state.chapter >= 2; if (o.userData.interact==="clue2-item" && state.chapter2Clues.includes(o.userData.clueId)) o.visible=false; });
 let yaw = 0, pitch = 0, velocity = new THREE.Vector3(), keys = {}, locked = false, last = performance.now(), toastCooldown = 0, fearUntil=0, fearPower=0;
@@ -88,6 +89,7 @@ function syncProgressVisibility(){
   if(finalTrain)finalTrain.visible=!!state.escapeSequence;
   encounters.forEach(e=>{e.actor.visible=false;e.dangerUntil=0;e.hideAt=0;});
 }
+syncProgressVisibility();
 function updateObjective() {
   const names=["","THE LAST TRAIN","THE SILENT WAITING ROOM","THE SIGNAL ROOM","THE COACH WITHOUT A NUMBER","BENEATH THE FOOTBRIDGE","THE 12:07 LOOP","THE PLATFORM ZERO MANIFEST","THE LAST ANNOUNCEMENT"];
   document.querySelector("#chapter-label").textContent=state.completed?"ESCAPED — PLATFORM ZERO":`DAY ${state.day||1}/5 • CLUE ${Math.min(state.chapter,8)}/8 — ${names[Math.min(state.chapter,8)]}`;const life=document.querySelector("#day-counter");if(life)life.textContent=`DAY ${state.day||1} / 5 • BED ${state.day||1} / 5`;
@@ -234,7 +236,7 @@ function interact() {
   } else if (type === "train-plate") {
     if (state.chapter < 3 || !state.signalMapRead) { ui.toast("The carriage plate means nothing until you trace the signal grid."); return; }
     if (!state.chapter3Complete) {
-      state.trainPlateRead=true; state.chapter3Complete=true; state.chapter=4;scene.traverse(o=>{if(o.userData.interact==="story-clue"&&o.userData.storyChapter===4)o.visible=true;});
+      state.trainPlateRead=true; state.chapter3Complete=true; state.chapter=4;syncProgressVisibility();scene.traverse(o=>{if(o.userData.interact==="story-clue"&&o.userData.storyChapter===4)o.visible=true;});
       state.notebook.push("Clue 3 solved: the S-0 carriage was withdrawn from service but remains tied to the impossible Line 0 signal.");
       state.items.push("S-0 carriage identification");
       audio.announcement(); say("Abhi: Yeh train service se hata di gayi thi… phir signal kisne bheja?",6500);
@@ -271,6 +273,7 @@ function interact() {
         const train=scene.getObjectByName("final escape train");if(train)train.visible=true;
       } else {
         state.chapter=ch+1;
+        syncProgressVisibility();
         scene.traverse(o=>{if(o.userData.interact==="story-step")o.visible=o.userData.storyChapter===state.chapter&&!state.puzzleSteps.includes(o.userData.stepId);if(o.userData.interact==="story-clue"&&o.userData.storyChapter===state.chapter&&!state.storyClues.includes(o.userData.storyId))o.visible=false;if(o.userData.interact==="final-escape"&&state.chapter>=8)o.visible=true;});
         ui.openPanel(obj.userData.storyTitle,"CLUE "+ch+" — COMPLETE","<p>"+obj.userData.storyDescription+"</p><p class='feedback'>NEXT INVESTIGATION ACTIVE</p>");
       }
@@ -334,7 +337,7 @@ function playerDeath(){
 function nearestPrompt() {
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
   const hits=raycaster.intersectObjects(scene.children,true).filter(h=>h.object.userData.interact && h.distance<3.2);
-  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",calendar:"Inspect wall calendar",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log","clue2-item":"Inspect passenger trace","clue2-board":"Inspect unclaimed-property board","signal-tv":"Play signal-room television","signal-map":"Inspect signal grid map","train-plate":"Inspect S-0 carriage plate","story-clue":"Inspect investigation record","final-escape":"Board the moving train"}[hits[0].object.userData.interact]) : "");
+  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",calendar:"Inspect wall calendar",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log","clue2-item":"Inspect passenger trace","clue2-board":"Inspect unclaimed-property board","signal-tv":"Play signal-room television","signal-map":"Inspect signal grid map","train-plate":"Inspect S-0 carriage plate","story-clue":"Inspect investigation record","story-step":"Perform investigation check","final-escape":"Board the moving train"}[hits[0].object.userData.interact]) : "");
 }
 function move(dt) {
   if (!state.started || state.escapeSequence || ui.isOverlayOpen()) return;
