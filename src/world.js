@@ -313,6 +313,38 @@ export function buildStation(scene) {
     const prop=cube(scene,"story clue "+chapter,x,y,z,1.2,.16,.8,signMaterial(title,description.slice(0,42)),"story-clue");
     Object.assign(prop.userData,{storyChapter:chapter,storyId:id,storyTitle:title,storyDescription:description});
   }
-  cube(scene,"platform zero departure lever",0,1.2,-219,1.1,2.2,.7,mat("#6b3027"),"final-escape");
-  return { door, silhouette, platformLamps, encounters, bedSpawnPoints };
+  // Chapter-specific investigation stations. Each clue requires two distinct
+  // observations so later chapters are not simple one-click pickups.
+  const puzzleStations=[
+    [4,"coach-seal",26,1.25,-187,"COACH SEAL","Inspect the broken seal on S-0."],
+    [4,"coach-register",30,1.25,-193,"COACH REGISTER","Compare the carriage ledger with the seat plate."],
+    [5,"bridge-hatch", -22,.8,-163,"MAINTENANCE HATCH","Find the hidden hatch beneath the footbridge."],
+    [5,"bridge-wheel", -27,1.1,-169,"LOCKING WHEEL","Turn the seized maintenance wheel."],
+    [6,"clock-relay",46,1.1,-55,"CLOCK RELAY","Trace the 12:07 signal through the relay."],
+    [6,"timetable-board",50,1.8,-62,"TIMETABLE BOARD","Read the repeated departure pattern."],
+    [7,"manifest-stamp",-52,1.2,-199,"MANIFEST STAMP","Check the final passenger stamp."],
+    [7,"platform-speaker",-57,1.5,-205,"PLATFORM SPEAKER","Listen for the missing passenger number."],
+    [8,"reel-switch",3,1.1,-40,"REEL POWER","Restore power to the announcement reel."],
+    [8,"reel-tuner",-3,1.1,-46,"REEL FREQUENCY","Tune the reel to the station clock."]
+  ];
+  for(const [chapter,stepId,x,y,z,title,description] of puzzleStations){
+    const prop=cube(scene,"investigation "+stepId,x,y,z,.9,.8,.22,signMaterial(title,description.slice(0,35)),"story-step");
+    Object.assign(prop.userData,{storyChapter:chapter,stepId,stepTitle:title,stepDescription:description});
+  }
+  // A dedicated train is held in the far yard until the final reel is solved.
+  const finalTrain=new THREE.Group();finalTrain.name="final escape train";
+  const trainBody=cube(finalTrain,"escape train body",0,1.65,0,5.4,2.7,18,mat("#283238",.5,.7));
+  cube(finalTrain,"escape train roof",0,3.08,0,5.6,.35,18.2,mat("#171d20",.6,.65));
+  cube(finalTrain,"escape train front",0,1.7,-9.2,5.2,2.5,.45,mat("#41494b",.4,.7));
+  cube(finalTrain,"escape train window band",0,2.15,-9.45,3.8,.65,.08,mat("#080e12",.1,.8));
+  for(let z=-7;z<=7;z+=3.5){
+    for(const x of [-2.25,2.25]){
+      const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.28,12),mat("#111416",.8,.5));
+      wheel.rotation.z=Math.PI/2;wheel.position.set(x,.65,z);finalTrain.add(wheel);
+    }
+  }
+  finalTrain.position.set(0,0,-224);finalTrain.visible=false;scene.add(finalTrain);
+  const escapeMarker=cube(scene,"platform zero departure lever",0,1.15,-212,1.1,2.1,.7,mat("#6b3027"),"final-escape");
+  escapeMarker.userData.interact="final-escape";
+  return { door, silhouette, platformLamps, encounters, bedSpawnPoints, finalTrain };
 }
