@@ -70,8 +70,8 @@ function signMaterial(title, subtitle) {
   helpSign.position.set(-5.2,3.45,-10); scene.add(helpSign);
   for (const z of [-9,-21]) {
     const bench = cube(scene,"waiting bench",1.8,.58,z,3.2,.16,.72,rust);
-    for (const x of [.5,3.1]) cube(scene,"bench support",[x,.3,z],[.12,.55,.12],dark);
-    cube(scene,"abandoned newspaper",[1.2,.72,z],[.8,.035,.48],mat("#a59b80"));
+    for (const x of [.5,3.1]) cube(scene,"bench support",x,.3,z,.12,.55,.12,dark);
+    cube(scene,"abandoned newspaper",1.2,.72,z,.8,.035,.48,mat("#a59b80"));
   }
   const luggage = cube(scene,"old travel trunk",5.8,.42,-25,1.25,.82,.8,rust);
   cube(scene,"trunk latch",5.8,.43,-24.57,.2,.16,.08,brass);
@@ -79,6 +79,6 @@ function signMaterial(title, subtitle) {
   bin.position.set(-7,.43,-12); scene.add(bin);
   const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.12,32),mat("#c6bda4"));
   clockFace.rotation.x=Math.PI/2; clockFace.position.set(-7.7,3.5,-20); scene.add(clockFace);
-  const clockHand = cube(scene,"stopped clock hand",[-7.7,3.5,-20.09],[.05,.42,.035],dark); clockHand.rotation.z=-.55;
+  const clockHand = cube(scene,"stopped clock hand",-7.7,3.5,-20.09,.05,.42,.035,dark); clockHand.rotation.z=-.55;
   return { door, silhouette };
 }
