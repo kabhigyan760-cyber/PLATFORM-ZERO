@@ -28,7 +28,6 @@ const state = { started:false, fuses:[], battery:100, light:true, power:false, l
 let saved = loadSave();
 if (saved) Object.assign(state, saved);
 if(!Array.isArray(state.storyClues))state.storyClues=[];if(!Array.isArray(state.puzzleSteps))state.puzzleSteps=[];if(!state.day)state.day=1;if(!Number.isFinite(state.deaths))state.deaths=0;
-if(!Array.isArray(state.storyClues))state.storyClues=[];if(!Array.isArray(state.puzzleSteps))state.puzzleSteps=[];if(!state.day)state.day=1;if(!Number.isFinite(state.deaths))state.deaths=0;
 
 // Each fresh investigation gets a different clue layout. The layout is saved
 // with the checkpoint, so Continue restores the exact same clue positions.
@@ -61,7 +60,6 @@ if (state.seenFigure) silhouette.visible=true;
 if (Array.isArray(state.encounters)) state.encounters.forEach(id => { const item=encounters.find(entry=>entry.id===id); if(item) item.actor.visible=false; });
 if (state.power) platformLamps.forEach(lamp => { lamp.intensity=34; lamp.distance=13; });
 scene.traverse(o=>{if(o.userData.interact==="story-clue")o.visible=state.chapter>=o.userData.storyChapter&&!state.storyClues.includes(o.userData.storyId);if(o.userData.interact==="final-escape")o.visible=state.chapter>=8&&!state.completed;
-    if(o.userData.interact==="story-step")o.visible=o.userData.storyChapter===state.chapter&&!state.puzzleSteps.includes(o.userData.stepId);
     if(o.userData.interact==="story-step")o.visible=o.userData.storyChapter===state.chapter&&!state.puzzleSteps.includes(o.userData.stepId);});
 scene.traverse(o => { if (o.name.startsWith("chapter2-") || o.name==="passenger-board-header") o.visible = state.chapter >= 2; if (o.userData.interact==="clue2-item" && state.chapter2Clues.includes(o.userData.clueId)) o.visible=false; });
 let yaw = 0, pitch = 0, velocity = new THREE.Vector3(), keys = {}, locked = false, last = performance.now(), toastCooldown = 0, fearUntil=0, fearPower=0;
@@ -388,17 +386,21 @@ function animate(now) {
         if (Math.hypot(dx,dz) < (settings.mode==="hard"?8.2:settings.mode==="medium"?7.3:6.5)) {
           state.encounters.push(event.id);
           event.actor.visible=true;
-          event.actor.position.x += event.shift[0];
-          event.actor.position.z += event.shift[1];
+          if(event.behavior==="ambush"){
+            event.actor.position.set(camera.position.x-Math.sin(yaw)*5.2,0,camera.position.z-Math.cos(yaw)*5.2);
+          }else{
+            event.actor.position.x += event.shift[0];
+            event.actor.position.z += event.shift[1];
+          }
           audio.scare();
           fearUntil=now+(settings.mode==="hard"?2600:settings.mode==="medium"?1900:1200); fearPower=settings.mode==="hard"?.055:settings.mode==="medium"?.035:.018;
           if(settings.vibration && navigator.vibrate) navigator.vibrate(settings.mode==="hard"?180:90);
-          const lines={tracks:"Abhi: W-wahan… koi patri ke paas khada hai. Mujhe us taraf nahi jaana chahiye.",counter:"Abhi: Ticket counter ke peeche abhi kuch hila… maine apni aankhon se dekha.",bench:"Abhi: Woh bench abhi khaali thi. Phir… yeh kaun baitha hai?"};
+          const lines={tracks:"Abhi: W-wahan… koi patri ke paas khada hai. Mujhe us taraf nahi jaana chahiye.",counter:"Abhi: Ticket counter ke peeche abhi kuch hila… maine apni aankhon se dekha.",bench:"Abhi: Woh bench abhi khaali thi. Phir… yeh kaun baitha hai?",overbridge:"Abhi: Upar kaun tha? Maine abhi kisi ko railing par dekha!",yard:"Abhi: Un purane coaches ke beech kuch reng raha hai…",hall:"Abhi: Woh aadmi abhi door tha… itni jaldi paas kaise aa gaya?"};
           say(lines[event.id]||"Abhi: Yahan kuch theek nahi hai.");
           ui.toast(event.message);
           state.notebook.push(event.note);
           event.dangerUntil=now+(settings.mode==="hard"?5200:settings.mode==="medium"?4300:3400);
-          event.chaseSpeed=settings.mode==="hard"?2.35:settings.mode==="medium"?1.85:1.35;
+          event.chaseSpeed=(event.behavior==="rush"?2.8:event.behavior==="ambush"?2.15:event.behavior==="drift"?.95:1.35)*(settings.mode==="hard"?1.18:settings.mode==="medium"?1.08:1);
           save();
           break;
         }
@@ -409,7 +411,18 @@ function animate(now) {
         const dx=camera.position.x-event.actor.position.x,dz=camera.position.z-event.actor.position.z;
         const distance=Math.hypot(dx,dz);
         if(distance<1.65){event.actor.visible=false;event.dangerUntil=0;playerDeath();break;}
-        if(distance>0.001){const step=Math.min(distance,event.chaseSpeed*dt);event.actor.position.x+=dx/distance*step;event.actor.position.z+=dz/distance*step;event.actor.lookAt(camera.position.x,1.25,camera.position.z);}
+        if(distance>0.001){
+          const step=Math.min(distance,event.chaseSpeed*dt);
+          if(event.behavior==="drift"){
+            const sideX=-dz/distance,sideZ=dx/distance;
+            event.actor.position.x+=(dx/distance*.72+sideX*.48)*step;
+            event.actor.position.z+=(dz/distance*.72+sideZ*.48)*step;
+          }else{
+            event.actor.position.x+=dx/distance*step;
+            event.actor.position.z+=dz/distance*step;
+          }
+          event.actor.lookAt(camera.position.x,1.25,camera.position.z);
+        }
       }
     }
     if(Math.floor(now/1000)%12===0 && now-toastCooldown>11000) { toastCooldown=now; if(state.power) ui.toast("Attention please…"); }
