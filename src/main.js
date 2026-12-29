@@ -19,15 +19,17 @@ document.querySelector("#app").prepend(renderer.domElement);
 const hemi = new THREE.HemisphereLight("#78818b", "#111316", 1.2); scene.add(hemi);
 const flashlight = new THREE.SpotLight("#e5e8d5", 55, 24, Math.PI/8, 0.45, 1.2);
 flashlight.position.set(0, 1.6, 0); flashlight.target.position.set(0,1.4,-4); camera.add(flashlight, flashlight.target); scene.add(camera);
-const { door, silhouette, platformLamps } = buildStation(scene);
+const { door, silhouette, platformLamps, encounters } = buildStation(scene);
 silhouette.visible = false;
+encounters.forEach(item => { item.actor.visible = false; });
 
-const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
+const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, encounters:[], introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 const saved = loadSave();
 if (saved) Object.assign(state, saved);
 for (const id of state.fuses) { const fuse = scene.getObjectByName("fuse-"+id); if (fuse) fuse.visible=false; }
 if (state.unlocked) door.visible=false;
 if (state.seenFigure) silhouette.visible=true;
+if (Array.isArray(state.encounters)) state.encounters.forEach(id => { const item=encounters.find(entry=>entry.id===id); if(item) item.actor.visible=false; });
 if (state.power) platformLamps.forEach(lamp => { lamp.intensity=34; lamp.distance=13; });
 let yaw = 0, pitch = 0, velocity = new THREE.Vector3(), keys = {}, locked = false, last = performance.now(), toastCooldown = 0;
 const raycaster = new THREE.Raycaster();
@@ -39,8 +41,8 @@ function updateObjective() {
   const text = state.chapterComplete ? "Chapter 1 complete — the last announcement has begun." : !state.power ? "Find three fuses and restore emergency electricity." : !state.locker ? "Find the office locker and discover the rusty key." : !state.unlocked ? "Unlock the station-master office." : "Enter the office and inspect the station duty log.";
   ui.objective(text);
 }
-function start() { state.started = true; audio.start(); ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); if (!state.introSeen) { state.introSeen=true; ui.openPanel("The Last Train","CHAPTER 1 — PROLOGUE","<p>12:07 AM. The last train was supposed to pass through Raatpur Junction.</p><p>You woke on a cold platform with no memory of arriving. The station clock is frozen. The ticket windows are shut. Somewhere beyond the tracks, a public-address speaker clicks on.</p><blockquote>“Attention, passengers. The last service is delayed. Please remain on the platform.”</blockquote><p>Find a way to restore the station power. And do not follow any voice that calls you by name.</p>"); } save(); }
-document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,introSeen:false,notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); start(); };
+function start() { state.started = true; audio.start(); ui.showGame(); updateObjective(); renderer.domElement.requestPointerLock?.(); if (!state.introSeen) { state.introSeen=true; ui.openPanel("The Last Train","CHAPTER 1 — PROLOGUE","<p>12:07 AM. The last train was supposed to pass through Motihari Junction.</p><p>You woke on a cold platform with no memory of arriving. The station clock is frozen. The ticket windows are shut. Somewhere beyond the tracks, a public-address speaker clicks on.</p><blockquote>“Attention, passengers. The last service is delayed. Please remain on the platform.”</blockquote><p>Find the first clue hidden in the station. Motihari Junction is familiar, but tonight its platforms do not obey the rules you know. Do not follow any voice that calls you by name.</p>"); } save(); }
+document.querySelector("#new-game").onclick = () => { localStorage.removeItem("platform-zero-save-v1"); Object.assign(state,{started:false,fuses:[],battery:100,light:true,power:false,locker:false,key:false,chapter:1,objective:0,unlocked:false,chapterComplete:false,seenFigure:false,encounters:[],introSeen:false,notebook:["12 July — the station clock stopped at 12:07 AM."],items:[]}); start(); };
 document.querySelector("#continue-game").onclick = () => { if (saved) start(); else ui.toast("No checkpoint found. Choose New Game."); };
 document.querySelector("#resume").onclick = () => { ui.pause.classList.add("hidden"); renderer.domElement.requestPointerLock?.(); };
 document.querySelector("#save").onclick = save;
@@ -142,7 +144,26 @@ function animate(now) {
     flashlight.target.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw)*5,Math.sin(pitch)*5,-Math.cos(yaw)*5));
     if(state.light && state.battery>0) { state.battery=Math.max(0,state.battery-dt*0.22); flashlight.visible=true; } else flashlight.visible=false;
     ui.battery(state.battery); ui.setBatteryLow(); nearestPrompt();
-    if(state.power && !state.seenFigure && camera.position.z < -24) { state.seenFigure=true; silhouette.visible=true; audio.scare(); ui.toast("A figure stands beyond the yellow line."); state.notebook.push("A dark figure stood by the tracks. When the lights flickered, it was gone."); save(); }
+    if (state.power) {
+      const p = camera.position;
+      for (const event of encounters) {
+        if (state.encounters.includes(event.id) || event.actor.visible) continue;
+        const dx=p.x-event.position[0], dz=p.z-event.position[1];
+        if (Math.hypot(dx,dz) < 6.5) {
+          state.encounters.push(event.id);
+          event.actor.visible=true;
+          event.actor.position.x += event.shift[0];
+          event.actor.position.z += event.shift[1];
+          audio.scare();
+          ui.toast(event.message);
+          state.notebook.push(event.note);
+          event.hideAt=now+3200;
+          save();
+          break;
+        }
+      }
+      for (const event of encounters) if (event.actor.visible && event.hideAt && now>event.hideAt) event.actor.visible=false;
+    }
     if(Math.floor(now/1000)%12===0 && now-toastCooldown>11000) { toastCooldown=now; if(state.power) ui.toast("Attention please…"); }
   }
   renderer.render(scene,camera);
