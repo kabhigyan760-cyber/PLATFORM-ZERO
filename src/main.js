@@ -79,13 +79,13 @@ function interact() {
     else ui.toast("The locker is empty.");
   } else if (type === "office-door") {
     if (!state.key) ui.toast("Locked. Find the rusty key in the station locker.");
-    else { door.rotation.y = Math.PI/2; ui.toast("The office door opens. A cold draft rises from below."); state.unlocked=true; updateObjective(); save(); }
+    else { door.visible = false; ui.toast("The station office door swings inward."); state.unlocked=true; state.notebook.push("The station-master office is open. A duty log lies on the desk."); updateObjective(); save(); }
   }
 }
 function nearestPrompt() {
   raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
   const hits=raycaster.intersectObjects(scene.children,true).filter(h=>h.object.userData.interact && h.distance<3.2);
-  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door"}[hits[0].object.userData.interact]) : "");
+  ui.prompt(hits.length ? "[E] "+({fuse:"Pick up fuse",fuseboard:"Electrical fuse board",locker:"Open locker", "office-door":"Station office door",logbook:"Read station duty log"}[hits[0].object.userData.interact]) : "");
 }
 function move(dt) {
   if (!state.started || ui.isOverlayOpen()) return;
