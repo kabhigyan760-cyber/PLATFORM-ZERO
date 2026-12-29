@@ -1,7 +1,26 @@
 import * as THREE from "three";
 
 const mat = (color, roughness = 0.9, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-function cube(scene, name, x, y, z, sx, sy, sz, material, interact = null) {
+
+function surfaceMaterial(base, fleck, repeatX=2, repeatY=2) {
+  const canvas=document.createElement("canvas"); canvas.width=256; canvas.height=256;
+  const ctx=canvas.getContext("2d"); ctx.fillStyle=base; ctx.fillRect(0,0,256,256);
+  let seed=73;
+  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<1700;i++){
+    const alpha=.025+rand()*.12;
+    ctx.globalAlpha=alpha;ctx.fillStyle=fleck;
+    const w=1+rand()*5,h=1+rand()*4;
+    ctx.fillRect(rand()*256,rand()*256,w,h);
+  }
+  ctx.globalAlpha=1;
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.repeat.set(repeatX,repeatY);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({map:texture,color:"#ffffff",roughness:.92});
+}
+\nfunction cube(scene, name, x, y, z, sx, sy, sz, material, interact = null) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
   mesh.position.set(x, y, z); mesh.name = name; mesh.userData.interact = interact;
   mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
@@ -17,7 +36,7 @@ function signMaterial(title, subtitle) {
 }
 
 export function buildStation(scene) {
-  const concrete = mat("#343a3d"), dark = mat("#151a1d"), green = mat("#34433d"), rust = mat("#574337"), yellow = mat("#8a7848"), brass = mat("#a58a4e", .35, .72);
+  const concrete = surfaceMaterial("#343a3d","#a0a3a0",4,8), dark = mat("#151a1d"), green = surfaceMaterial("#34433d","#859080",3,5), rust = surfaceMaterial("#574337","#c08b60",3,4), yellow = mat("#8a7848"), brass = mat("#a58a4e", .35, .72);
   scene.background = new THREE.Color("#080d13");
   scene.fog = new THREE.FogExp2("#080d13", 0.007);
   const floor = cube(scene, "platform floor", 0, -0.18, -8, 18, 0.35, 36, concrete);
