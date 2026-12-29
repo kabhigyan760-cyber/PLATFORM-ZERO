@@ -268,7 +268,9 @@ function interact() {
     }
     if(!state.puzzleSteps.includes(id)){
       state.puzzleSteps.push(id);obj.visible=false;
-      if(id==="reel-switch")audio.power();else audio.pickup();
+      const soundKind=({ "coach-seal":"metal","coach-register":"metal","bridge-hatch":"metal","bridge-wheel":"metal","clock-relay":"relay","timetable-board":"speaker","manifest-stamp":"metal","platform-speaker":"speaker","reel-switch":"reel","reel-tuner":"reel" })[id]||"metal";
+      if(id==="reel-switch")audio.power();
+      audio.investigation(soundKind);
       state.notebook.push(obj.userData.stepDescription);
       say("Abhi: "+obj.userData.stepDescription,4800);
       const required={4:["coach-seal","coach-register"],5:["bridge-hatch","bridge-wheel"],6:["clock-relay","timetable-board"],7:["manifest-stamp","platform-speaker"],8:["reel-switch","reel-tuner"]}[ch];
