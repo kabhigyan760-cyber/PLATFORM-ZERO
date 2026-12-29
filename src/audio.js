@@ -18,5 +18,13 @@ export class AudioDirector {
   power(){this.tone(58,.8,"sawtooth",.2);setTimeout(()=>this.tone(110,.55,"sine",.12),160);}
   error(){this.tone(92,.2,"square",.1);}
   scare(){this.tone(42,1.1,"sawtooth",.2);}
+  tvBroadcast(){
+    if(!this.ctx)return;
+    this.tone(38,1.2,"sawtooth",.16);
+    for(let i=0;i<7;i++)setTimeout(()=>this.tone(150+Math.random()*950,.08,"square",.035),i*170);
+    setTimeout(()=>this.tone(520,.35,"sine",.09),1350);
+    setTimeout(()=>this.tone(260,.45,"sine",.08),1850);
+  }
+  tvOff(){this.tone(72,.55,"square",.13);setTimeout(()=>this.tone(28,.9,"sine",.08),120);}
   announcement(){this.tone(440,.12,"sine",.08);setTimeout(()=>this.tone(330,.18,"sine",.07),180);}
 }
