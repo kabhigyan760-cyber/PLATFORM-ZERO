@@ -17,7 +17,8 @@ document.querySelector("#app").prepend(renderer.domElement);
 const hemi = new THREE.HemisphereLight("#78818b", "#111316", 1.2); scene.add(hemi);
 const flashlight = new THREE.SpotLight("#e5e8d5", 55, 24, Math.PI/8, 0.45, 1.2);
 flashlight.position.set(0, 1.6, 0); flashlight.target.position.set(0,1.4,-4); camera.add(flashlight, flashlight.target); scene.add(camera);
-const { door, silhouette } = buildStation(scene);\nsilhouette.visible = false;
+const { door, silhouette } = buildStation(scene);
+silhouette.visible = false;
 
 const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 const saved = loadSave();
@@ -133,7 +134,8 @@ function animate(now) {
     flashlight.target.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw)*5,Math.sin(pitch)*5,-Math.cos(yaw)*5));
     if(state.light && state.battery>0) { state.battery=Math.max(0,state.battery-dt*0.22); flashlight.visible=true; } else flashlight.visible=false;
     ui.battery(state.battery); ui.setBatteryLow(); nearestPrompt();
-    if(state.power && !state.seenFigure && camera.position.z < -24) { state.seenFigure=true; silhouette.visible=true; ui.toast("A figure stands beyond the yellow line."); state.notebook.push("A dark figure stood by the tracks. When the lights flickered, it was gone."); save(); }\n    if(Math.floor(now/1000)%12===0 && now-toastCooldown>11000) { toastCooldown=now; if(state.power) ui.toast("Attention please…"); }
+    if(state.power && !state.seenFigure && camera.position.z < -24) { state.seenFigure=true; silhouette.visible=true; ui.toast("A figure stands beyond the yellow line."); state.notebook.push("A dark figure stood by the tracks. When the lights flickered, it was gone."); save(); }
+    if(Math.floor(now/1000)%12===0 && now-toastCooldown>11000) { toastCooldown=now; if(state.power) ui.toast("Attention please…"); }
   }
   renderer.render(scene,camera);
 }
