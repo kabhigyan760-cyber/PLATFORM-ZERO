@@ -187,7 +187,7 @@ document.addEventListener("keydown", e => {
   if(state.escapeSequence&&(e.code==="Space"||e.code==="KeyE")){e.preventDefault();escapeAction();}
   if (e.code === "Escape" && state.started) { ui.pause.classList.toggle("hidden"); document.exitPointerLock?.(); }
   if (e.code === "KeyF") toggleLight();
-  if (e.code === "KeyE") interact();
+  if (e.code === "KeyE" && !state.escapeSequence) interact();
   if (e.code === "KeyI") showInventory();
   if (e.code === "KeyJ") showNotebook();
 });
