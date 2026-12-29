@@ -80,6 +80,16 @@ function interact() {
   } else if (type === "office-door") {
     if (!state.key) ui.toast("Locked. Find the rusty key in the station locker.");
     else { door.visible = false; ui.toast("The station office door swings inward."); state.unlocked=true; state.notebook.push("The station-master office is open. A duty log lies on the desk."); updateObjective(); save(); }
+  } else if (type === "logbook") {
+    if (!state.unlocked) ui.toast("The office is locked.");
+    else if (!state.chapterComplete) {
+      state.chapterComplete = true;
+      state.items.push("Station duty log — final entry");
+      state.notebook.push("Duty log, 12 July: If the announcement says your name, do not answer. There is no Platform 0.");
+      updateObjective();
+      save();
+      ui.openPanel("The Last Announcement", "CHAPTER 1 — COMPLETE", "<p>The final duty entry is dated 12 July.</p><blockquote>If the announcement says your name, do not answer. There is no Platform 0.</blockquote><p>The loudspeaker crackles overhead.</p><p><em>Passenger… please proceed to Platform Zero.</em></p><p class='feedback'>CHAPTER 1 COMPLETE</p>");
+    } else ui.toast("The duty log contains nothing more.");
   }
 }
 function nearestPrompt() {
