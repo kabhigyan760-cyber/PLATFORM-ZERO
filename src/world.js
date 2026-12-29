@@ -19,7 +19,7 @@ function signMaterial(title, subtitle) {
 export function buildStation(scene) {
   const concrete = mat("#343a3d"), dark = mat("#151a1d"), green = mat("#34433d"), rust = mat("#574337"), yellow = mat("#8a7848"), brass = mat("#a58a4e", .35, .72);
   scene.background = new THREE.Color("#080d13");
-  scene.fog = new THREE.FogExp2("#080d13", 0.035);
+  scene.fog = new THREE.FogExp2("#080d13", 0.007);
   const floor = cube(scene, "platform floor", 0, -0.18, -8, 18, 0.35, 36, concrete);
   cube(scene, "back wall", 0, 3, -25, 18, 6, 0.5, dark);
   cube(scene, "left wall", -9, 3, -8, 0.5, 6, 35, dark);
