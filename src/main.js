@@ -8,7 +8,7 @@ import "./style.css";
 const ui = new UI();
 const audio = new AudioDirector();
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 90);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 420);
 camera.position.set(0, 1.7, 5);
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -167,7 +167,7 @@ function move(dt) {
   dir.normalize();
   const speed = keys.ShiftLeft || touchSprint ? 5.1 : keys.KeyC || touchCrouch ? 1.6 : 3.1;
   const next = camera.position.clone().addScaledVector(dir,speed*dt);
-  next.x = THREE.MathUtils.clamp(next.x,-7.8,7.8); next.z = THREE.MathUtils.clamp(next.z,-36,7);
+  next.x = THREE.MathUtils.clamp(next.x,-61,61); next.z = THREE.MathUtils.clamp(next.z,-238,9);
   // The station-master office remains physically sealed until its key is used.
   const blockedOffice = !state.unlocked && next.x > 4.15 && next.z < -7.2 && next.z > -16.2;
   if (!blockedOffice) { camera.position.x=next.x; camera.position.z=next.z; }
