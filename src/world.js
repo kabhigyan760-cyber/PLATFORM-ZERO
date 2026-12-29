@@ -301,5 +301,18 @@ export function buildStation(scene) {
   }
   const dormLamp=new THREE.PointLight("#b7a27c",3.2,15,2);dormLamp.position.set(0,4.2,dormZ);scene.add(dormLamp);
 
+
+  const laterClues=[
+    [4,"coach-record",28,2.15,-190,"COACH S-0 LEDGER","The withdrawn carriage ledger names a passenger never checked in."],
+    [5,"under-bridge-token",-24,.55,-166,"FOOTBRIDGE TOKEN","A brass token points to a maintenance hatch beneath the bridge."],
+    [6,"timetable-strip",48,2.1,-58,"12:07 TIMETABLE","Every departure on the board repeats the same impossible minute."],
+    [7,"platform-manifest",-55,2,-202,"PLATFORM ZERO MANIFEST","The final passenger list carries Abhi's name and today's date."],
+    [8,"announcement-reel",0,2,-43,"LAST ANNOUNCEMENT REEL","A recorded voice describes the only way out."]
+  ];
+  for(const [chapter,id,x,y,z,title,description] of laterClues){
+    const prop=cube(scene,"story clue "+chapter,x,y,z,1.2,.16,.8,signMaterial(title,description.slice(0,42)),"story-clue");
+    Object.assign(prop.userData,{storyChapter:chapter,storyId:id,storyTitle:title,storyDescription:description});
+  }
+  cube(scene,"platform zero departure lever",0,1.2,-219,1.1,2.2,.7,mat("#6b3027"),"final-escape");
   return { door, silhouette, platformLamps, encounters, bedSpawnPoints };
 }
