@@ -332,6 +332,37 @@ export function buildStation(scene) {
     const prop=cube(scene,"story clue "+chapter,x,y,z,1.2,.16,.8,signMaterial(title,description.slice(0,42)),"story-clue");
     Object.assign(prop.userData,{storyChapter:chapter,storyId:id,storyTitle:title,storyDescription:description});
   }
+  // Distinct landmark dressing makes each later investigation area readable.
+  // Chapter 4: a fenced inspection bay around the withdrawn S-0 carriage.
+  cube(scene,"S-0 inspection bay floor",28,.08,-190,15,.18,22,mat("#252a2b"));
+  for(const x of [20.8,35.2]){cube(scene,"S-0 bay fence post",x,1.15,-190,.18,2.3,.18,steel);cube(scene,"S-0 bay chain",x,1.65,-190,.12,.08,22,rust);}
+  cube(scene,"S-0 inspection placard",28,3.1,-178.7,5,1.1,.12,signMaterial("S-0 INSPECTION","WITHDRAWN • DO NOT BOARD"));
+  const bayLamp=new THREE.PointLight("#b18b62",4.5,18,2);bayLamp.position.set(28,5,-188);scene.add(bayLamp);
+  // Chapter 5: maintenance access below the footbridge.
+  cube(scene,"footbridge maintenance platform",-24,.08,-166,12,.18,12,mat("#292e30"));
+  cube(scene,"maintenance hatch frame",-24,.3,-166,3.4,.25,3.4,steel);
+  cube(scene,"maintenance hatch cover",-24,.48,-166,3,.16,3,mat("#343a3b",.55,.7));
+  for(let z=-172;z<=-160;z+=4)cube(scene,"maintenance pipe",-31,.7,z,.22,.22,3.5,rust);
+  cube(scene,"maintenance warning sign",-24,2.5,-159.4,5,1.1,.12,signMaterial("STAFF ONLY","SUB-PLATFORM ACCESS"));
+  // Chapter 6: a relay cabinet and an oversized stopped station clock.
+  cube(scene,"12:07 relay alcove floor",48,.08,-58,13,.18,14,mat("#252b2d"));
+  cube(scene,"clock relay cabinet",46,1.5,-55,2.1,3,.8,green);
+  for(let i=0;i<4;i++)cube(scene,"relay indicator "+i,45.35,2.25-i*.48,-54.56,.2,.16,.05,mat(i===2?"#a43c32":"#a18b5e",.4,.2));
+  const loopClock=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,.2,32),mat("#bcb39b"));loopClock.rotation.x=Math.PI/2;loopClock.position.set(51,3.6,-64);scene.add(loopClock);
+  cube(scene,"loop clock hand",51,3.6,-64.13,.07,1.2,.04,dark).rotation.z=-.9;
+  // Chapter 7: a records desk and an illuminated passenger manifest board.
+  cube(scene,"manifest office floor",-55,.08,-202,13,.18,14,mat("#292d2e"));
+  cube(scene,"manifest records desk",-55,1,-198,5,1.8,2,rust);
+  cube(scene,"manifest wall board",-55,3.1,-208,6,2.3,.16,signMaterial("PLATFORM ZERO","FINAL PASSENGER LIST"));
+  cube(scene,"manifest desk lamp",-56.7,2.05,-198,.35,.5,.35,brass);
+  const manifestLamp=new THREE.PointLight("#bd9864",3.8,12,2);manifestLamp.position.set(-55,3.2,-199);scene.add(manifestLamp);
+  // Chapter 8: an announcement booth with a reel deck and acoustic panels.
+  cube(scene,"announcement booth floor",0,.08,-43,13,.18,13,mat("#272d30"));
+  cube(scene,"announcement booth back wall",0,2.2,-49.5,13,4.4,.25,green);
+  for(let x=-5;x<=5;x+=2.5)cube(scene,"booth acoustic panel",x,2.5,-49.28,1.2,3.3,.08,rust);
+  cube(scene,"announcement reel console",0,1.2,-40,4.2,1.4,2,mat("#20282b",.55,.55));
+  for(const x of [-1.1,1.1]){const reel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.12,20),brass);reel.rotation.x=Math.PI/2;reel.position.set(x,1.95,-40.2);scene.add(reel);}
+  const boothLamp=new THREE.PointLight("#9aabb0",3.2,13,2);boothLamp.position.set(0,4,-43);scene.add(boothLamp);
   // Chapter-specific investigation stations. Each clue requires two distinct
   // observations so later chapters are not simple one-click pickups.
   const puzzleStations=[
