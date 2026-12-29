@@ -461,7 +461,9 @@ function animate(now) {
     flashlight.target.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw)*5,Math.sin(pitch)*5,-Math.cos(yaw)*5));
     if(state.light && state.battery>0) { state.battery=Math.max(0,state.battery-dt*(settings.mode==="hard"?.38:settings.mode==="medium"?.29:.22)); flashlight.visible=true; } else flashlight.visible=false;
     ui.battery(state.battery); ui.setBatteryLow(); nearestPrompt();
-    if (state.power) {
+    // Apparition pursuit belongs to station exploration, not the scripted train-roof finale.
+    // Keeping it disabled during escape prevents a ghost collision from teleporting Abhi off the moving train.
+    if (state.power && !state.escapeSequence) {
       const p = camera.position;
       for (const event of encounters) {
         if (state.encounters.includes(event.id) || event.actor.visible) continue;
