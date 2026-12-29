@@ -246,8 +246,29 @@ function interact() {
   } else if(type==="story-step"){
     const ch=obj.userData.storyChapter,id=obj.userData.stepId;
     if(ch!==state.chapter){ui.toast("This investigation is not active yet.");return;}
+    // Each location has a deliberate evidence order: establish the clue first,
+    // then perform the physical check it points to.
+    const prerequisites={
+      "coach-register":"coach-seal",
+      "bridge-wheel":"bridge-hatch",
+      "clock-relay":"timetable-board",
+      "manifest-stamp":"platform-speaker",
+      "reel-tuner":"reel-switch"
+    };
+    const prerequisite=prerequisites[id];
+    if(prerequisite&&!state.puzzleSteps.includes(prerequisite)){
+      const hints={
+        "coach-register":"The broken seal must be documented before checking the register.",
+        "bridge-wheel":"Locate and inspect the hatch before trying its locking wheel.",
+        "clock-relay":"Read the repeated 12:07 timetable pattern before tracing the relay.",
+        "manifest-stamp":"Listen to the platform speaker for the missing number before checking the stamp.",
+        "reel-tuner":"Restore the reel deck power before tuning its frequency."
+      };
+      ui.toast(hints[id]);say("Abhi: "+hints[id],4200);return;
+    }
     if(!state.puzzleSteps.includes(id)){
-      state.puzzleSteps.push(id);obj.visible=false;audio.pickup();
+      state.puzzleSteps.push(id);obj.visible=false;
+      if(id==="reel-switch")audio.power();else audio.pickup();
       state.notebook.push(obj.userData.stepDescription);
       say("Abhi: "+obj.userData.stepDescription,4800);
       const required={4:["coach-seal","coach-register"],5:["bridge-hatch","bridge-wheel"],6:["clock-relay","timetable-board"],7:["manifest-stamp","platform-speaker"],8:["reel-switch","reel-tuner"]}[ch];
