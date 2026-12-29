@@ -17,7 +17,7 @@ function signMaterial(title, subtitle) {
 }
 
 export function buildStation(scene) {
-  const concrete = mat("#343a3d"), dark = mat("#151a1d"), green = mat("#34433d"), rust = mat("#574337"), yellow = mat("#8a7848");
+  const concrete = mat("#343a3d"), dark = mat("#151a1d"), green = mat("#34433d"), rust = mat("#574337"), yellow = mat("#8a7848"), brass = mat("#a58a4e", .35, .72);
   scene.background = new THREE.Color("#080d13");
   scene.fog = new THREE.FogExp2("#080d13", 0.035);
   const floor = cube(scene, "platform floor", 0, -0.18, -8, 18, 0.35, 36, concrete);
@@ -29,9 +29,10 @@ export function buildStation(scene) {
     cube(scene, "pillar", -6.5, 2, z, 0.55, 4, 0.55, green);
     cube(scene, "pillar", 6.5, 2, z, 0.55, 4, 0.55, green);
   }
+  const platformLamps = [];
   for (let z = -23; z < 7; z += 7) {
     const lamp = new THREE.PointLight("#d3d5bd", 22, 10, 2);
-    lamp.position.set(0, 4.7, z); scene.add(lamp);
+    lamp.position.set(0, 4.7, z); scene.add(lamp); platformLamps.push(lamp);
     cube(scene, "fluorescent fixture", 0, 5.1, z, 3.2, 0.12, 0.35, mat("#7e887f", 0.4));
   }
   // Tracks and sleepers beyond the platform edge.
@@ -86,5 +87,5 @@ export function buildStation(scene) {
   const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.12,32),mat("#c6bda4"));
   clockFace.rotation.x=Math.PI/2; clockFace.position.set(-7.7,3.5,-20); scene.add(clockFace);
   const clockHand = cube(scene,"stopped clock hand",-7.7,3.5,-20.09,.05,.42,.035,dark); clockHand.rotation.z=-.55;
-  return { door, silhouette };
+  return { door, silhouette, platformLamps };
 }
