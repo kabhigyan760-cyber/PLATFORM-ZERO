@@ -258,7 +258,7 @@ export function buildStation(scene) {
     cube(scene,"train rusted step",trainX,1.55,z,5.5,.18,.5,rustPatch);
   }
   cube(scene,"train front end",trainX,3.0,-217.4,5.2,3.5,.5,mat("#382c27"));
-  cube(scene,"train number plate",trainX,3.4,-217.72,2.2,.65,.08,signMaterial("S-0","SERVICE WITHDRAWN"));
+  cube(scene,"train number plate",trainX,3.4,-217.72,2.2,.65,.08,signMaterial("S-0","SERVICE WITHDRAWN"),"train-plate");
   cube(scene,"train coupler",trainX,1.0,-218.2,.8,.45,1.2,wheelMat);
   // Signal control room dressing and an interactive CRT television.
   cube(scene,"signal control desk",-52,1.15,-125,7,1.8,2.4,rust);
@@ -271,7 +271,7 @@ export function buildStation(scene) {
   const tvScreen=cube(scene,"signal control CRT screen",-52,2.65,-127.36,2.9,1.9,.08,tvScreenMat,"signal-tv");
   tvScreen.userData.clueId="signal-broadcast";
   cube(scene,"tv power light",-53.2,1.55,-127.42,.16,.12,.05,mat("#7b1f19",.35,.1));
-  cube(scene,"control room wall map",-47.5,3.4,-126,2.5,2.2,.12,signMaterial("SIGNAL GRID","LINE 0 • BLOCKED"));
+  cube(scene,"control room wall map",-47.5,3.4,-126,2.5,2.2,.12,signMaterial("SIGNAL GRID","LINE 0 • BLOCKED"),"signal-map");
   cube(scene,"control room warning board",-57,3.2,-125,2.4,1.5,.12,signMaterial("DO NOT REPLY","UNIDENTIFIED CALLS"));
 
   // A distant illuminated water tank and a large station clock orient exploration.
