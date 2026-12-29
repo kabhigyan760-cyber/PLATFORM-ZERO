@@ -25,6 +25,9 @@ silhouette.visible = false;
 const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
 const saved = loadSave();
 if (saved) Object.assign(state, saved);
+for (const id of state.fuses) { const fuse = scene.getObjectByName("fuse-"+id); if (fuse) fuse.visible=false; }
+if (state.unlocked) door.visible=false;
+if (state.seenFigure) silhouette.visible=true;
 let yaw = 0, pitch = 0, velocity = new THREE.Vector3(), keys = {}, locked = false, last = performance.now(), toastCooldown = 0;
 const raycaster = new THREE.Raycaster();
 const blockers = [];
