@@ -1,0 +1,58 @@
+import * as THREE from "three";
+
+const mat = (color, roughness = 0.9, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+function cube(scene, name, x, y, z, sx, sy, sz, material, interact = null) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+  mesh.position.set(x, y, z); mesh.name = name; mesh.userData.interact = interact;
+  mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
+}
+export function buildStation(scene) {
+  const concrete = mat("#343a3d"), dark = mat("#151a1d"), green = mat("#34433d"), rust = mat("#574337"), yellow = mat("#8a7848");
+  scene.background = new THREE.Color("#080d13");
+  scene.fog = new THREE.FogExp2("#080d13", 0.035);
+  const floor = cube(scene, "platform floor", 0, -0.18, -8, 18, 0.35, 36, concrete);
+  cube(scene, "back wall", 0, 3, -25, 18, 6, 0.5, dark);
+  cube(scene, "left wall", -9, 3, -8, 0.5, 6, 35, dark);
+  cube(scene, "right wall", 9, 3, -8, 0.5, 6, 35, dark);
+  cube(scene, "platform edge", 0, 0.03, -21, 18, 0.12, 1.1, yellow);
+  for (let z = -24; z < 8; z += 5) {
+    cube(scene, "pillar", -6.5, 2, z, 0.55, 4, 0.55, green);
+    cube(scene, "pillar", 6.5, 2, z, 0.55, 4, 0.55, green);
+  }
+  for (let z = -23; z < 7; z += 7) {
+    const lamp = new THREE.PointLight("#d3d5bd", 22, 10, 2);
+    lamp.position.set(0, 4.7, z); scene.add(lamp);
+    cube(scene, "fluorescent fixture", 0, 5.1, z, 3.2, 0.12, 0.35, mat("#7e887f", 0.4));
+  }
+  // Tracks and sleepers beyond the platform edge.
+  cube(scene, "track bed", 0, -0.12, -29, 18, 0.3, 12, mat("#17191a"));
+  for (const x of [-2.3, 2.3]) cube(scene, "rail", x, 0.05, -29, 0.16, 0.25, 12, mat("#737979", 0.3, 0.8));
+  for (let z = -35; z < -23; z += 0.8) cube(scene, "sleeper", 0, -0.01, z, 5.4, 0.16, 0.22, rust);
+
+  // Ticket counter and office nook.
+  cube(scene, "ticket counter", -4.5, 1, -5, 4.2, 2, 1.1, rust);
+  cube(scene, "counter top", -4.5, 2.05, -5, 4.4, 0.15, 1.25, yellow);
+  cube(scene, "office wall", 4.6, 2, -12, 0.35, 4, 8, green);
+  const door = cube(scene, "station office door", 4.35, 1.5, -8, 0.25, 3, 2.2, rust, "office-door");
+  door.userData.locked = true;
+  cube(scene, "office sign", 4.25, 3.4, -8, 0.15, 0.5, 3.1, yellow);
+
+  // Locker and electrical cabinet.
+  cube(scene, "locker", 2.8, 1.15, -15, 1.3, 2.3, 0.8, green, "locker");
+  cube(scene, "electrical cabinet", -2.6, 1.3, -13, 1.6, 2.6, 0.7, rust, "fuseboard");
+  cube(scene, "bench", 0, 0.55, -2, 4, 0.18, 0.8, rust);
+  // Three collectible fuse props, placed in visible exploration spots.
+  const fuseMat = new THREE.MeshStandardMaterial({ color: "#d4bd77", emissive: "#5a4010" });
+  [[-6,0.5,-3],[-1.5,0.5,-17],[5.2,0.5,-20]].forEach((p,i) => {
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.55,10), fuseMat);
+    f.position.set(...p); f.rotation.z = Math.PI/2; f.name = "fuse-"+(i+1); f.userData.interact = "fuse"; f.userData.fuseId = i+1; scene.add(f);
+  });
+  // A calendar and a notice give the combination clue.
+  cube(scene, "railway calendar", -4.4, 2.8, -5.65, 1.1, 0.9, 0.06, mat("#b5aa8c"));
+  cube(scene, "railway notice", 0, 2.6, -24.65, 2.6, 1.3, 0.08, mat("#9d947e"));
+  // Distant silhouette, deliberately non-interactive.
+  const silhouette = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 1.8, 4, 8), mat("#050608"));
+  silhouette.position.set(-5, 1.3, -29); scene.add(silhouette);
+  const eye = new THREE.PointLight("#9c2420", 2, 2); eye.position.set(-5,2.7,-28.5); scene.add(eye);
+  return { door, silhouette };
+}
