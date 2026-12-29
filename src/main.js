@@ -19,7 +19,7 @@ document.querySelector("#app").prepend(renderer.domElement);
 const hemi = new THREE.HemisphereLight("#78818b", "#111316", 1.2); scene.add(hemi);
 const flashlight = new THREE.SpotLight("#e5e8d5", 55, 24, Math.PI/8, 0.45, 1.2);
 flashlight.position.set(0, 1.6, 0); flashlight.target.position.set(0,1.4,-4); camera.add(flashlight, flashlight.target); scene.add(camera);
-const { door, silhouette } = buildStation(scene);
+const { door, silhouette, platformLamps } = buildStation(scene);
 silhouette.visible = false;
 
 const state = { started:false, fuses:[], battery:100, light:true, power:false, locker:false, key:false, chapter:1, objective:0, unlocked:false, chapterComplete:false, seenFigure:false, introSeen:false, notebook:["12 July — the station clock stopped at 12:07 AM."], items:[] };
@@ -28,6 +28,7 @@ if (saved) Object.assign(state, saved);
 for (const id of state.fuses) { const fuse = scene.getObjectByName("fuse-"+id); if (fuse) fuse.visible=false; }
 if (state.unlocked) door.visible=false;
 if (state.seenFigure) silhouette.visible=true;
+if (state.power) platformLamps.forEach(lamp => { lamp.intensity=34; lamp.distance=13; });
 let yaw = 0, pitch = 0, velocity = new THREE.Vector3(), keys = {}, locked = false, last = performance.now(), toastCooldown = 0;
 const raycaster = new THREE.Raycaster();
 const blockers = [];
@@ -80,7 +81,7 @@ function interact() {
     ui.openPanel("Wall calendar","FOUND CLUE","<p>The paper is curled at the edges. One date has been circled in red:</p><blockquote>12 JULY — NIGHT DUTY</blockquote><p>The station clock is frozen at 12:07.</p>");
   } else if (type === "fuseboard") {
     if (state.fuses.length < 3) ui.toast("The board needs three fuses.");
-    else if (!state.power) { state.power=true; audio.power(); state.notebook.push("Emergency power restored. A hidden circuit hums below the ticket counter."); ui.toast("Emergency power restored."); updateObjective(); save(); }
+    else if (!state.power) { state.power=true; platformLamps.forEach(lamp => { lamp.intensity=34; lamp.distance=13; }); audio.power(); state.notebook.push("Emergency power restored. The platform lights wake one by one."); ui.toast("Emergency power restored."); updateObjective(); save(); }
     else ui.toast("The emergency board is already active.");
   } else if (type === "locker") {
     if (!state.power) ui.toast("The locker keypad has no power.");
@@ -97,7 +98,7 @@ function interact() {
       state.notebook.push("Duty log, 12 July: If the announcement says your name, do not answer. There is no Platform 0.");
       updateObjective();
       save();
-      ui.openPanel("The Last Announcement", "CHAPTER 1 — COMPLETE", "<p>The final duty entry is dated 12 July.</p><blockquote>If the announcement says your name, do not answer. There is no Platform 0.</blockquote><p>The loudspeaker crackles overhead.</p><p><em>Passenger… please proceed to Platform Zero.</em></p><p class='feedback'>CHAPTER 1 COMPLETE</p>");
+      ui.openPanel("The Last Announcement", "CHAPTER 1 — COMPLETE", "<p>The final duty entry is dated 12 July. The ink is still wet.</p><blockquote>If the announcement says your name, do not answer. There is no Platform 0.</blockquote><p>The loudspeaker crackles overhead. Every platform light goes dark except the one above you.</p><p><em>Passenger… please proceed to Platform Zero.</em></p><p class='feedback'>CHAPTER 1 COMPLETE</p><p class='muted'>END OF CHAPTER ONE — THE LAST TRAIN</p>");
     } else ui.toast("The duty log contains nothing more.");
   }
 }
