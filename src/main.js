@@ -414,7 +414,7 @@ function animate(now) {
         const toGhostX=event.actor.position.x-camera.position.x,toGhostZ=event.actor.position.z-camera.position.z;
         const facingX=-Math.sin(yaw),facingZ=-Math.cos(yaw);
         const facingDot=distance>0.001?(facingX*toGhostX+facingZ*toGhostZ)/distance:0;
-        if(state.light&&state.battery>4&&distance<7.5&&facingDot>.62&&now>=(event.nextFlinchAt||0)){
+        if(state.light&&state.battery>4&&distance>0.001&&distance<7.5&&facingDot>.62&&now>=(event.nextFlinchAt||0)){
           event.stunnedUntil=now+1250;event.nextFlinchAt=now+2900;
           state.battery=Math.max(0,state.battery-7.5);
           event.actor.position.x+=toGhostX/distance*1.8;
