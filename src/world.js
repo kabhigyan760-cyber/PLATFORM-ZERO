@@ -333,7 +333,7 @@ export function buildStation(scene) {
   }
   // A dedicated train is held in the far yard until the final reel is solved.
   const finalTrain=new THREE.Group();finalTrain.name="final escape train";
-  const trainBody=cube(finalTrain,"escape train body",0,1.65,0,5.4,2.7,18,mat("#283238",.5,.7));
+  const escapeTrainBody=cube(finalTrain,"escape train body",0,1.65,0,5.4,2.7,18,mat("#283238",.5,.7));
   cube(finalTrain,"escape train roof",0,3.08,0,5.6,.35,18.2,mat("#171d20",.6,.65));
   cube(finalTrain,"escape train front",0,1.7,-9.2,5.2,2.5,.45,mat("#41494b",.4,.7));
   cube(finalTrain,"escape train window band",0,2.15,-9.45,3.8,.65,.08,mat("#080e12",.1,.8));
