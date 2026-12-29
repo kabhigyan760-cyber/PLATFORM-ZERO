@@ -38,3 +38,10 @@ Three.js, JavaScript ES modules, Vite, Web Audio API and localStorage checkpoint
 - Character subtitle dialogue and brief camera fear reactions accompany distinct encounters.
 - Difficulty changes encounter proximity, scare response and flashlight drain.
 - Graphics quality adjusts render resolution and enables soft shadows on High.
+
+
+## Visual quality and mobile sensitivity
+- High graphics is the default profile for the sharpest available rendering, texture filtering and full device pixel ratio (capped for stability).
+- Medium balances rendering resolution and texture filtering.
+- Low reduces render resolution and texture filtering for smoother performance on weaker devices.
+- Mobile look sensitivity is adjustable from 1 to 30 and is applied directly to swipe camera movement. The selected value is saved locally.
