@@ -147,6 +147,12 @@ document.querySelector("#continue-game").onclick = () => {
   for(const id of state.fuses){const fuse=scene.getObjectByName("fuse-"+id);if(fuse)fuse.visible=false;}
   if(state.power)platformLamps.forEach(lamp=>{lamp.intensity=34;lamp.distance=13;});
   camera.position.set(...bedSpawnPoints[Math.min(4,(state.day||1)-1)]);
+  if(state.escapeSequence){
+    const train=scene.getObjectByName("final escape train");
+    const speed=settings.mode==="hard"?5.2:settings.mode==="medium"?4.7:4.2;
+    state.escapeElapsed=Number(state.escapeElapsed)||0;
+    if(train){train.visible=true;train.position.z=Math.min(-170,-224+state.escapeElapsed*speed);camera.position.set(train.position.x,3.85,train.position.z+1.2);}
+  }
   updateObjective();start();
 };
 document.querySelector("#resume").onclick = () => { ui.pause.classList.add("hidden"); renderer.domElement.requestPointerLock?.(); };
