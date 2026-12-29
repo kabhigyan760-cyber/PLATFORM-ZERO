@@ -1,0 +1,9 @@
+{
+  "appId": "com.platformzero.game",
+  "appName": "PLATFORM 0",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#080b10"
+  }
+}
