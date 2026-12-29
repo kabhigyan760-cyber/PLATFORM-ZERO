@@ -45,3 +45,18 @@ Three.js, JavaScript ES modules, Vite, Web Audio API and localStorage checkpoint
 - Medium balances rendering resolution and texture filtering.
 - Low reduces render resolution and texture filtering for smoother performance on weaker devices.
 - Mobile look sensitivity is adjustable from 1 to 30 and is applied directly to swipe camera movement. The selected value is saved locally.
+
+
+## Investigation progression and final escape
+
+Clues 4–8 now have separate two-part investigation checks before the main record can be examined:
+
+- **Clue 4 — Coach Without a Number:** inspect the S-0 carriage seal and compare its register.
+- **Clue 5 — Beneath the Footbridge:** locate the maintenance hatch and turn its locking wheel.
+- **Clue 6 — The 12:07 Loop:** trace the clock relay and verify the timetable board.
+- **Clue 7 — Platform Zero Manifest:** inspect the manifest stamp and listen at the platform speaker.
+- **Clue 8 — The Last Announcement:** restore reel power and tune the announcement frequency.
+
+After the final reel is recovered, the departure control starts a moving train sequence. Abhi is placed on the train roof while the train travels out of the yard; the ending completes after the ride. Checkpoint state records the investigation steps and the escape sequence.
+
+The train and investigation props are procedural prototype geometry. They are functional gameplay scaffolding, not a finished cinematic asset pass.
