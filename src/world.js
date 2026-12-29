@@ -20,7 +20,8 @@ function surfaceMaterial(base, fleck, repeatX=2, repeatY=2) {
   texture.colorSpace=THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({map:texture,color:"#ffffff",roughness:.92});
 }
-\nfunction cube(scene, name, x, y, z, sx, sy, sz, material, interact = null) {
+
+function cube(scene, name, x, y, z, sx, sy, sz, material, interact = null) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
   mesh.position.set(x, y, z); mesh.name = name; mesh.userData.interact = interact;
   mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
@@ -272,11 +273,13 @@ export function buildStation(scene) {
   cube(scene,"tv power light",-53.2,1.55,-127.42,.16,.12,.05,mat("#7b1f19",.35,.1));
   cube(scene,"control room wall map",-47.5,3.4,-126,2.5,2.2,.12,signMaterial("SIGNAL GRID","LINE 0 • BLOCKED"));
   cube(scene,"control room warning board",-57,3.2,-125,2.4,1.5,.12,signMaterial("DO NOT REPLY","UNIDENTIFIED CALLS"));
-\n  // A distant illuminated water tank and a large station clock orient exploration.
+
+  // A distant illuminated water tank and a large station clock orient exploration.
   const tank=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.5,5,16),mat("#3d484b",.45,.55));
   tank.position.set(54,15,-145); scene.add(tank);
   cube(scene,"water tank legs",54,7,-145,9,1,9,steel);
   const distantClock=new THREE.Mesh(new THREE.CylinderGeometry(2,2,.25,32),mat("#c8c0a8"));
   distantClock.rotation.x=Math.PI/2; distantClock.position.set(-52,8,-70); scene.add(distantClock);
-\n  return { door, silhouette, platformLamps, encounters };
+
+  return { door, silhouette, platformLamps, encounters };
 }
