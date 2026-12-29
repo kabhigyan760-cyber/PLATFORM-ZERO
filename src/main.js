@@ -79,6 +79,7 @@ function syncProgressVisibility(){
   scene.traverse(o=>{
     if(o.userData.interact==="story-clue")o.visible=state.chapter>=o.userData.storyChapter&&!state.storyClues.includes(o.userData.storyId);
     if(o.userData.interact==="final-escape")o.visible=state.chapter>=8&&!state.completed;
+    if(o.userData.interact==="story-step")o.visible=o.userData.storyChapter===state.chapter&&!state.puzzleSteps.includes(o.userData.stepId);
     if(o.name.startsWith("chapter2-")||o.name==="passenger-board-header"){
       o.visible=state.chapter>=2;
       if(o.userData.interact==="clue2-item"&&state.chapter2Clues.includes(o.userData.clueId))o.visible=false;
