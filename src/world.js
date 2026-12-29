@@ -101,5 +101,14 @@ export function buildStation(scene) {
   const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.12,32),mat("#c6bda4"));
   clockFace.rotation.x=Math.PI/2; clockFace.position.set(-7.7,3.5,-20); scene.add(clockFace);
   const clockHand = cube(scene,"stopped clock hand",-7.7,3.5,-20.09,.05,.42,.035,dark); clockHand.rotation.z=-.55;
+  // Chapter 2: three passenger traces are scattered across the waiting room.
+  const ticket = cube(scene,"chapter2-ticket",-5.8,.18,-18,.42,.04,.7,mat("#d7c59a"),"clue2-item");
+  ticket.userData.clueId = "ticket";
+  const tag = cube(scene,"chapter2-luggage-tag",5.7,.62,-25,.42,.08,.24,brass,"clue2-item");
+  tag.userData.clueId = "tag";
+  const photo = cube(scene,"chapter2-photograph",1.8,.74,-9,.48,.025,.34,mat("#b8ad92"),"clue2-item");
+  photo.userData.clueId = "photo";
+  cube(scene,"chapter2-passenger-board",-7.4,2.2,-16,.12,2.2,2.8,green,"clue2-board");
+  cube(scene,"passenger-board-header",-7.31,3.25,-16,.08,.34,2.7,signMaterial("WAITING ROOM","UNCLAIMED PROPERTY"));
   return { door, silhouette, platformLamps, encounters };
 }
