@@ -99,10 +99,29 @@ export function buildStation(scene) {
   const benchBody = new THREE.Mesh(new THREE.CapsuleGeometry(.25,1.15,3,7),mat("#080a0b"));
   benchBody.position.y=1.15; benchBody.scale.set(.72,1,.72); benchShadow.add(benchBody);
   benchShadow.position.set(4,0,-21); scene.add(benchShadow);
+  // Additional encounter silhouettes are placed in separate station zones.
+  // Their movement profiles differ so the same apparition is not repeated.
+  const bridgeShadow=new THREE.Group();
+  const bridgeBody=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.95,3,7),mat("#050607"));
+  bridgeBody.position.y=1.25;bridgeBody.rotation.z=.12;bridgeShadow.add(bridgeBody);
+  const bridgeHead=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat("#020304"));
+  bridgeHead.position.set(.08,2.05,0);bridgeShadow.add(bridgeHead);
+  bridgeShadow.position.set(18,0,-108);scene.add(bridgeShadow);
+  const yardShadow=new THREE.Group();
+  const yardBody=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.55,3,7),mat("#080909"));
+  yardBody.position.y=.7;yardBody.rotation.x=.6;yardShadow.add(yardBody);
+  const yardHead=new THREE.Mesh(new THREE.SphereGeometry(.23,10,8),mat("#020303"));
+  yardHead.position.set(.1,1.2,.3);yardShadow.add(yardHead);
+  yardShadow.position.set(-36,0,-184);scene.add(yardShadow);
+  const hallShadow=new THREE.Mesh(new THREE.CapsuleGeometry(.32,1.25,4,8),mat("#030405"));
+  hallShadow.position.set(43,1.35,-66);scene.add(hallShadow);
   const encounters = [
     {id:"tracks",actor:silhouette,position:[-5,-29],shift:[0,0],message:"Something is standing beyond the yellow line.",note:"A tall figure appeared beside the tracks, then vanished when the lights blinked."},
     {id:"counter",actor:counterShadow,position:[-6,-5],shift:[.6,0],message:"A movement slips behind the ticket counter.",note:"A crouched shape moved behind the closed ticket counter. No footsteps followed."},
-    {id:"bench",actor:benchShadow,position:[4,-21],shift:[0,-.3],message:"The waiting bench is no longer empty.",note:"A thin figure appeared beside the far waiting bench. Looking away made it disappear."}
+    {id:"bench",actor:benchShadow,position:[4,-21],shift:[0,-.3],message:"The waiting bench is no longer empty.",note:"A thin figure appeared beside the far waiting bench. Looking away made it disappear.",behavior:"stalker"},
+    {id:"overbridge",actor:bridgeShadow,position:[18,-108],shift:[0,0],message:"A shape leans over the footbridge railing, then drops out of sight.",note:"A tall shape watched from the footbridge. Its shadow reached the platform before it moved.",behavior:"rush"},
+    {id:"yard",actor:yardShadow,position:[-36,-184],shift:[0,0],message:"Something low moves between the abandoned carriages.",note:"A crouched silhouette crossed the parcel yard, keeping just beyond the flashlight beam.",behavior:"drift"},
+    {id:"hall",actor:hallShadow,position:[43,-66],shift:[0,0],message:"A passenger-shaped figure blocks the far end of the empty hall.",note:"A motionless figure stood at the far end of the hall, then appeared closer when the lights flickered.",behavior:"ambush"}
   ];
   // Extra station dressing: signage, benches, luggage and wall fixtures.
   const platformSign = new THREE.Mesh(new THREE.BoxGeometry(4.8,1.1,.12), signMaterial("MOTIHARI JUNCTION","PLATFORM 1  •  EAST WING"));
