@@ -289,15 +289,29 @@ function interact() {
       const soundKind=({ "coach-seal":"metal","coach-register":"metal","bridge-hatch":"metal","bridge-wheel":"metal","clock-relay":"relay","timetable-board":"speaker","manifest-stamp":"metal","platform-speaker":"speaker","reel-switch":"reel","reel-tuner":"reel" })[id]||"metal";
       if(id==="reel-switch")audio.power();
       audio.investigation(soundKind);
-      state.notebook.push(obj.userData.stepDescription);
-      say("Abhi: "+obj.userData.stepDescription,4800);
+      const evidence={
+        "coach-seal":["Broken coach seal","The seal is split from the inside. Its stamped number is S-0, but the inspection sheet says the carriage was sealed before the station closed.","Abhi: Is seal ko bahar se nahi toda gaya… andar se kisi ne khola tha."],
+        "coach-register":["S-0 carriage register","The carbon copy lists seat 07 twice. One entry is crossed out, then rewritten in fresh ink: K.R. — NOT DEPARTED.","Abhi: Ek hi seat par do naam… aur dono mein se koi train se gaya hi nahi."],
+        "bridge-hatch":["Maintenance hatch","Fresh dust marks surround the hatch. Three shallow knocks answer from below, then stop as soon as the platform speaker clicks.","Abhi: Neeche koi hai… ya phir yeh awaaz kahin aur se aa rahi hai?"],
+        "bridge-wheel":["Sub-platform locking wheel","The wheel turns only after the hatch is inspected. Beneath it, an old maintenance plate points toward a passage marked LINE 0.","Abhi: Platform ke neeche bhi Line Zero ka raasta hai."],
+        "clock-relay":["12:07 relay cabinet","The relay is warm although its power feed is disconnected. Its indicator repeats the same short pulse every time the station clock reaches 12:07.","Abhi: Bijli band hai, phir bhi relay chal raha hai. Yeh mumkin nahi."],
+        "timetable-board":["Timetable loop","Every cancelled service has been overwritten with 12:07. The final row lists a departure with no destination and no train number.","Abhi: Yeh timetable kisi train ka intezaar nahi kar raha… kisi ke aane ka kar raha hai."],
+        "manifest-stamp":["Passenger manifest stamp","The final stamp is dated tomorrow. The passenger line is filled in with ABHI, although the ink is still wet.","Abhi: Mera naam… kal ki tareekh mein kaise likha hai?"],
+        "platform-speaker":["Platform speaker recording","A missing passenger number repeats between bursts of static: coach S-0, seat 07. A second voice warns the listener not to answer the next announcement.","Abhi: Agar speaker mera naam le… toh mujhe jawaab nahi dena hai."],
+        "reel-switch":["Announcement reel power","The reel motor starts without a connected mains cable. A strip of paper feeds out, carrying the words: FINAL SERVICE — ONE PASSENGER ONLY.","Abhi: Yeh recording mere aane se pehle hi mere baare mein jaanti thi."],
+        "reel-tuner":["Announcement reel frequency","The dial settles at 12:07. The recording clears: the train roof is the only route beyond Platform Zero, but the signal gantry is still active.","Abhi: Aakhri announcement… aur aakhri raasta bhi mil gaya."]
+      }[id]||["Evidence recorded",obj.userData.stepDescription,"Abhi: "+obj.userData.stepDescription];
+      state.notebook.push(evidence[1]);
+      say(evidence[2],5200);
       const required={4:["coach-seal","coach-register"],5:["bridge-hatch","bridge-wheel"],6:["clock-relay","timetable-board"],7:["manifest-stamp","platform-speaker"],8:["reel-switch","reel-tuner"]}[ch];
       const done=required.filter(step=>state.puzzleSteps.includes(step)).length;
       ui.toast("Investigation checks completed ("+done+"/2).");
       if(done===2){
         const clue=scene.getObjectByName("story clue "+ch);
         if(clue)clue.visible=true;
-        ui.openPanel("Investigation updated","TWO CHECKS COMPLETE","<p>"+obj.userData.stepDescription+"</p><p>The evidence now points to the main record. Return to it and inspect the clue.</p>");
+        ui.openPanel("Investigation updated","TWO CHECKS COMPLETE","<p>"+evidence[1]+"</p><p>Both records now agree. The main evidence marker has appeared nearby. Return to it to connect the clue.</p><p class='feedback'>MAIN RECORD UNLOCKED</p>");
+      }else{
+        ui.openPanel(evidence[0],"EVIDENCE RECORDED","<p>"+evidence[1]+"</p><p class='feedback'>ONE MORE INVESTIGATION CHECK REQUIRED</p>");
       }
       updateObjective();save();
     }
