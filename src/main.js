@@ -19,7 +19,7 @@ document.querySelector("#app").prepend(renderer.domElement);
 const hemi = new THREE.HemisphereLight("#78818b", "#111316", 1.2); scene.add(hemi);
 const flashlight = new THREE.SpotLight("#e5e8d5", 55, 24, Math.PI/8, 0.45, 1.2);
 flashlight.position.set(0, 1.6, 0); flashlight.target.position.set(0,1.4,-4); camera.add(flashlight, flashlight.target); scene.add(camera);
-const { door, silhouette, platformLamps, encounters, bedSpawnPoints, finalTrain } = buildStation(scene);
+const { door, silhouette, platformLamps, encounters, bedSpawnPoints, finalTrain, escapeHazards } = buildStation(scene);
 silhouette.visible = false;
 encounters.forEach(item => { item.actor.visible = false; });
 
@@ -86,6 +86,7 @@ function syncProgressVisibility(){
   if(state.unlocked)door.visible=false;
   if(state.seenFigure)silhouette.visible=true;
   if(finalTrain){finalTrain.visible=!!state.escapeSequence;if(!state.escapeSequence&&!state.completed)finalTrain.position.set(0,0,-224);}
+  if(escapeHazards)escapeHazards.visible=!!state.escapeSequence;
   encounters.forEach(e=>{e.actor.visible=false;e.dangerUntil=0;e.hideAt=0;});
 }
 syncProgressVisibility();
@@ -337,6 +338,7 @@ function interact() {
     if(state.chapter<8||!state.storyClues.includes("announcement-reel")){ui.toast("Recover the final announcement reel first.");return;}
     state.escapeSequence=true;state.started=true;state.escapeElapsed=0;state.escapeStage=0;state.escapeMistakes=0;state.escapePromptUntil=0;
     const train=scene.getObjectByName("final escape train");if(train)train.visible=true;
+    if(escapeHazards)escapeHazards.visible=true;
     ui.closePanel();ui.toast("Abhi climbs onto the moving train roof. Hold on!");
     say("Abhi: Train chal padi! Mujhe upar chadhna hoga… ab peeche nahi dekhna!",5000);
     save();
