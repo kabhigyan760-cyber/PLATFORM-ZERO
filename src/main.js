@@ -448,7 +448,8 @@ function animate(now) {
         camera.position.set(train.position.x,3.85+Math.sin(state.escapeElapsed*5.4)*.045,train.position.z+1.2);
         yaw=Math.sin(state.escapeElapsed*2.2)*.012;pitch=0;camera.rotation.set(0,yaw,0);
       }
-      const escapeCues=[2.2,4.9,7.5];
+      const escapeSpeed=settings.mode==="hard"?5.2:settings.mode==="medium"?4.7:4.2;
+      const escapeCues=[9.2,20.6,31.5].map(distance=>distance/escapeSpeed);
       const escapeLines=["LOW SIGNAL GANTRY — DUCK NOW!","LOOSE ROOF CABLE — BRACE YOURSELF!","PLATFORM ZERO GATE — HOLD ON!"];
       const escapeBox=document.querySelector("#escape-prompt");
       if(state.escapePromptUntil&&now>state.escapePromptUntil){
@@ -469,7 +470,7 @@ function animate(now) {
         say("Abhi: "+escapeLines[state.escapeStage||0],1700);
       }
       if(state.escapeElapsed-lastEscapeSave>2.5){lastEscapeSave=state.escapeElapsed;writeSave({...state});}
-      if(state.escapeElapsed>10.2&&(state.escapeStage||0)>=3&&!state.escapePromptUntil){state.escapeSequence=false;state.completed=true;state.started=false;const box=document.querySelector("#escape-prompt");if(box)box.classList.add("hidden");save();ui.openPanel("Beyond Platform Zero","ESCAPE COMPLETE","<p>The train clears the last signal. Motihari Junction fades into the night, and the frozen clock finally moves beyond 12:07.</p><p class='feedback'>YOU ESCAPED PLATFORM ZERO</p>");updateObjective();}
+      if((train?train.position.z>=-170:state.escapeElapsed>=12.9)&&(state.escapeStage||0)>=3&&!state.escapePromptUntil){state.escapeSequence=false;state.completed=true;state.started=false;const box=document.querySelector("#escape-prompt");if(box)box.classList.add("hidden");save();ui.openPanel("Beyond Platform Zero","ESCAPE COMPLETE","<p>The train clears the last signal. Motihari Junction fades into the night, and the frozen clock finally moves beyond 12:07.</p><p class='feedback'>YOU ESCAPED PLATFORM ZERO</p>");updateObjective();}
     } else move(dt);
     flashlight.position.copy(camera.position);
     flashlight.target.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw)*5,Math.sin(pitch)*5,-Math.cos(yaw)*5));
