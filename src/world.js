@@ -398,22 +398,23 @@ export function buildStation(scene) {
 
   // Three visible hazards are aligned with the timed roof-escape cues.
   // Their positions correspond to the train's travel distance at each prompt.
+  const escapeHazards=new THREE.Group();escapeHazards.name="final escape hazards";escapeHazards.visible=false;scene.add(escapeHazards);
   const gantryMat=mat("#343b3d",.55,.65), warning=mat("#a33a30",.4,.25), cableMat=mat("#111719",.35,.75);
-  for(const x of [-5.1,5.1])cube(scene,"escape low gantry post",x,2.45,-215,.32,4.9,.32,gantryMat);
-  cube(scene,"escape low signal gantry",0,4.18,-215,10.5,.32,.42,gantryMat);
+  for(const x of [-5.1,5.1])cube(escapeHazards,"escape low gantry post",x,2.45,-215,.32,4.9,.32,gantryMat);
+  cube(escapeHazards,"escape low signal gantry",0,4.18,-215,10.5,.32,.42,gantryMat);
   for(const x of [-4.2,4.2]){
     const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:"#a52c25",emissive:"#7b100b",emissiveIntensity:1.6}));
-    lamp.position.set(x,3.86,-215);scene.add(lamp);
+    lamp.position.set(x,3.86,-215);escapeHazards.add(lamp);
   }
   const cable=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,10.4,8),cableMat);
-  cable.rotation.z=Math.PI/2;cable.position.set(0,3.72,-204);scene.add(cable);
+  cable.rotation.z=Math.PI/2;cable.position.set(0,3.72,-204);escapeHazards.add(cable);
   for(const x of [-4.8,4.8]){
-    const post=cube(scene,"platform zero gate post",x,2.25,-193,.3,4.5,.3,warning);
+    const post=cube(escapeHazards,"platform zero gate post",x,2.25,-193,.3,4.5,.3,warning);
     post.rotation.z=x<0?-.025:.025;
   }
-  cube(scene,"platform zero gate crossbar",0,4.25,-193,9.8,.28,.35,warning);
-  const gateLamp=new THREE.PointLight("#a83a31",3,10,2);gateLamp.position.set(0,4.6,-193);scene.add(gateLamp);
+  cube(escapeHazards,"platform zero gate crossbar",0,4.25,-193,9.8,.28,.35,warning);
+  const gateLamp=new THREE.PointLight("#a83a31",3,10,2);gateLamp.position.set(0,4.6,-193);escapeHazards.add(gateLamp);
   const escapeMarker=cube(scene,"platform zero departure lever",0,1.15,-212,1.1,2.1,.7,mat("#6b3027"),"final-escape");
   escapeMarker.userData.interact="final-escape";
-  return { door, silhouette, platformLamps, encounters, bedSpawnPoints, finalTrain };
+  return { door, silhouette, platformLamps, encounters, bedSpawnPoints, finalTrain, escapeHazards };
 }
