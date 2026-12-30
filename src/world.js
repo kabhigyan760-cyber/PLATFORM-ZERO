@@ -385,8 +385,9 @@ export function buildStation(scene) {
   const finalTrain=new THREE.Group();finalTrain.name="final escape train";
   const escapeTrainBody=cube(finalTrain,"escape train body",0,1.65,0,5.4,2.7,18,mat("#283238",.5,.7));
   cube(finalTrain,"escape train roof",0,3.08,0,5.6,.35,18.2,mat("#171d20",.6,.65));
-  cube(finalTrain,"escape train front",0,1.7,-9.2,5.2,2.5,.45,mat("#41494b",.4,.7));
-  cube(finalTrain,"escape train window band",0,2.15,-9.45,3.8,.65,.08,mat("#080e12",.1,.8));
+  // The locomotive nose faces the direction of travel (+Z).
+  cube(finalTrain,"escape train front",0,1.7,9.2,5.2,2.5,.45,mat("#41494b",.4,.7));
+  cube(finalTrain,"escape train window band",0,2.15,9.45,3.8,.65,.08,mat("#080e12",.1,.8));
   for(let z=-7;z<=7;z+=3.5){
     for(const x of [-2.25,2.25]){
       const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.28,12),mat("#111416",.8,.5));
@@ -394,6 +395,24 @@ export function buildStation(scene) {
     }
   }
   finalTrain.position.set(0,0,-224);finalTrain.visible=false;scene.add(finalTrain);
+
+  // Three visible hazards are aligned with the timed roof-escape cues.
+  // Their positions correspond to the train's travel distance at each prompt.
+  const gantryMat=mat("#343b3d",.55,.65), warning=mat("#a33a30",.4,.25), cableMat=mat("#111719",.35,.75);
+  for(const x of [-5.1,5.1])cube(scene,"escape low gantry post",x,2.45,-215,.32,4.9,.32,gantryMat);
+  cube(scene,"escape low signal gantry",0,4.18,-215,10.5,.32,.42,gantryMat);
+  for(const x of [-4.2,4.2]){
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:"#a52c25",emissive:"#7b100b",emissiveIntensity:1.6}));
+    lamp.position.set(x,3.86,-215);scene.add(lamp);
+  }
+  const cable=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,10.4,8),cableMat);
+  cable.rotation.z=Math.PI/2;cable.position.set(0,3.72,-204);scene.add(cable);
+  for(const x of [-4.8,4.8]){
+    const post=cube(scene,"platform zero gate post",x,2.25,-193,.3,4.5,.3,warning);
+    post.rotation.z=x<0?-.025:.025;
+  }
+  cube(scene,"platform zero gate crossbar",0,4.25,-193,9.8,.28,.35,warning);
+  const gateLamp=new THREE.PointLight("#a83a31",3,10,2);gateLamp.position.set(0,4.6,-193);scene.add(gateLamp);
   const escapeMarker=cube(scene,"platform zero departure lever",0,1.15,-212,1.1,2.1,.7,mat("#6b3027"),"final-escape");
   escapeMarker.userData.interact="final-escape";
   return { door, silhouette, platformLamps, encounters, bedSpawnPoints, finalTrain };
